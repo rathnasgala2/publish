@@ -598,6 +598,9 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
         '',
         `Body of ${slug}`,
         '',
+        ...(slug === 'post-two'
+          ? ['A claim worth a note.[^1]', '', '[^1]: The note text.', '']
+          : []),
       ].join('\n');
     await write(
       path.join(repository, 'content/post-two.md'),
@@ -667,6 +670,19 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
       await read('01912345-6789-7abc-89ab-0123456789ab.txt'),
       '01912345-6789-7abc-89ab-0123456789ab\n',
     );
+    // Template 4.23.0 footnotes: a reference with a back-linked closing list
+    // survive normalization, the render policy and the sandbox build, and
+    // "Save for later" stays off unless the site opts in.
+    const withNote = await read('post-two/index.html');
+    assert.match(
+      withNote,
+      /<a[^>]*href="#fn-1"[^>]*id="fnref-1"|<a[^>]*id="fnref-1"[^>]*href="#fn-1"/u,
+    );
+    assert.match(withNote, /<section[^>]*class="[^"]*g-footnotes/u);
+    assert.match(withNote, /<li[^>]*id="fn-1"/u);
+    assert.match(withNote, /The note text\./u);
+    assert.doesNotMatch(home, /Save for later/u);
+    assert.doesNotMatch(withNote, /Save for later/u);
     const removed = await read('gone-post/index.html');
     assert.match(removed, /removed/iu);
     assert.doesNotMatch(removed, /Body of gone-post/u);

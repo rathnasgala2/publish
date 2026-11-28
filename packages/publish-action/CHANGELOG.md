@@ -42,6 +42,10 @@ and this project adheres to
 
 ### Changed
 
+- Serve schemas 3.58.0 and template 4.23.0 (exact pins). The template's
+  render-policy identity changes (footnotes), so a body normalized by 4.22.0 is
+  refused by 4.23.0 until intake normalizes it again; the starter repository's
+  pins move with this toolchain. The peer range stays `^4.1.0`.
 - Serve template 4.22.0 (exact pin; adds the root-level `<publication id>.txt`
   key file to every build). The peer range stays `^4.1.0`.
 - Validate against schemas 3.56.2 (exact pin; OpenAPI-only release, the JSON

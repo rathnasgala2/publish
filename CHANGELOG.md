@@ -10,6 +10,14 @@ and this project adheres to
 
 ### Changed
 
+- Serve schemas 3.58.0 and template 4.23.0 (exact pins in publish-action and
+  publish-kernel; footnotes with `[^1]` render a numbered reference and a
+  closing `section.g-footnotes` list, `interactionsConfig.savedPosts` opts a
+  site into "Save for later" (absent means off) and a comment from the site's
+  team carries `byTeam`). The template's render-policy identity changes, so a
+  body normalized by 4.22.0 is refused by 4.23.0 until intake normalizes it
+  again; the lock fixture moves with the pins and the end-to-end build test
+  asserts a footnote and the absent Save for later control.
 - Serve template 4.22.0 (exact pin; the template now emits the site's
   `<publication id>.txt` IndexNow key file under its base). Schemas stay 3.56.2.
   The lock fixture moves with the pin.
