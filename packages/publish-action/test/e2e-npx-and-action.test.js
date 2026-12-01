@@ -683,6 +683,12 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
     assert.match(withNote, /The note text\./u);
     assert.doesNotMatch(home, /Save for later/u);
     assert.doesNotMatch(withNote, /Save for later/u);
+    // Template 4.24.0: the footer credit leads with the chant.
+    assert.ok(
+      home.includes(
+        '<span lang="en">Own your audience instead of renting it.</span> Galascribe',
+      ),
+    );
     const removed = await read('gone-post/index.html');
     assert.match(removed, /removed/iu);
     assert.doesNotMatch(removed, /Body of gone-post/u);

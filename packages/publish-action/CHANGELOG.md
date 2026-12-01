@@ -42,6 +42,9 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.24.0 (exact pin; the footer credit link now leads with "Own
+  your audience instead of renting it."). Schemas stay 3.58.0. The peer range
+  stays `^4.1.0`.
 - Serve schemas 3.58.0 and template 4.23.0 (exact pins). The template's
   render-policy identity changes (footnotes), so a body normalized by 4.22.0 is
   refused by 4.23.0 until intake normalizes it again; the starter repository's

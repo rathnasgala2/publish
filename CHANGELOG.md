@@ -10,6 +10,12 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.24.0 (exact pins in the root devDependencies; the footer
+  credit link now reads
+  `<span lang="en">Own your audience instead of renting it.</span> Galascribe`
+  and its aria-label opens with the same sentence). Schemas stay 3.58.0. The
+  lock fixture moves with the pin and the end-to-end build test asserts the
+  footer credit.
 - Serve schemas 3.58.0 and template 4.23.0 (exact pins in publish-action and
   publish-kernel; footnotes with `[^1]` render a numbered reference and a
   closing `section.g-footnotes` list, `interactionsConfig.savedPosts` opts a
