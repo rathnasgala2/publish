@@ -44,13 +44,13 @@ jobs:
     # below is the immutable generation-4 source-only release commit -- a real,
     # resolvable commit, not a placeholder -- so replacing it exercises exactly
     # the sha you must actually type in, rather than an all-zero sentinel.
-    uses: rathnasgala2/publish/.github/workflows/publish-v2.yml@f9f7f373917b62b3f3e5587414fa837a1734c4ab
+    uses: rathnasgala2/publish/.github/workflows/publish-v2.yml@e5781236f72ab23c05724c773615b3b4aaa29f6c
     with:
       # REPLACE with the signed Gala service-origin catalog location.
       service_origin_catalog_url: https://api.galascribe.com/v2/service-origins
       # REPLACE with the Gala API origin used for publish authorization and reporting.
       gala_api_origin: https://api.galascribe.com
-      publish_toolchain_ref: f9f7f373917b62b3f3e5587414fa837a1734c4ab
+      publish_toolchain_ref: e5781236f72ab23c05724c773615b3b4aaa29f6c
       artifact_retention_days: 7
       require_github_attestation: false
     # The sole caller secret map. `secrets: inherit` is never used, and no
