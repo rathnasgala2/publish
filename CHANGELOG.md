@@ -17,6 +17,11 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.25.1 (exact pin in the root devDependencies): the scroll
+  reveal no longer fades content that waits below the fold (Lighthouse's
+  colour-contrast check failed every published site on it), and the pager's
+  inactive links use the muted text colour. The end-to-end build test asserts
+  the reveal carries no opacity.
 - Serve template 4.25.0 (exact pin in the root devDependencies): a post's date
   is rewritten to the reader's own calendar day in the browser, a site with no
   brand mark gets the generated tab icon `assets/gala-site-icon-v1.svg`, the

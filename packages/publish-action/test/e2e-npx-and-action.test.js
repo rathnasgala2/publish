@@ -697,6 +697,11 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
     );
     assert.match(await read('assets/gala-site-icon-v1.svg'), /^<svg /u);
     assert.match(home, /<time [^>]*data-gala-date/u);
+    // Template 4.25.1: the scroll reveal never fades content (contrast below the fold).
+    assert.doesNotMatch(
+      await read('assets/gala-base-v1.css'),
+      /@keyframes g-reveal \{[^}]*opacity/u,
+    );
     const removed = await read('gone-post/index.html');
     assert.match(removed, /removed/iu);
     assert.doesNotMatch(removed, /Body of gone-post/u);
