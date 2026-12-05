@@ -689,6 +689,14 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
         '<span lang="en">Own your audience instead of renting it.</span> Galascribe',
       ),
     );
+    // Template 4.25.0: a site with no brand mark gets the generated tab icon,
+    // and every date the renderer prints is marked for the reader's own day.
+    assert.match(
+      home,
+      /<link rel="icon" href="[^"]*assets\/gala-site-icon-v1\.svg" type="image\/svg\+xml">/u,
+    );
+    assert.match(await read('assets/gala-site-icon-v1.svg'), /^<svg /u);
+    assert.match(home, /<time [^>]*data-gala-date/u);
     const removed = await read('gone-post/index.html');
     assert.match(removed, /removed/iu);
     assert.doesNotMatch(removed, /Body of gone-post/u);

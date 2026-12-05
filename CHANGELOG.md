@@ -8,8 +8,22 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Security
+
+- Development dependencies with published advisories move to fixed versions:
+  `cross-spawn`, `fast-uri` and `ip-address` by an in-range update, and `glob`
+  14.0.6, `minimatch` 11.0.10 and `tar` 8.0.5 by root overrides. `npm audit`
+  reports no advisory.
+
 ### Changed
 
+- Serve template 4.25.0 (exact pin in the root devDependencies): a post's date
+  is rewritten to the reader's own calendar day in the browser, a site with no
+  brand mark gets the generated tab icon `assets/gala-site-icon-v1.svg`, the
+  English featured button reads "Read the post", a like or comment count of 0 is
+  not shown, and more links reach 44 px on a touch screen. Schemas stay 3.58.0.
+  The lock fixture moves with the pin and the end-to-end build test asserts the
+  tab icon.
 - Serve template 4.24.0 (exact pins in the root devDependencies; the footer
   credit link now reads
   `<span lang="en">Own your audience instead of renting it.</span> Galascribe`

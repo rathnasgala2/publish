@@ -42,6 +42,10 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.25.0 (exact pin; a post's date is rewritten to the reader's
+  own calendar day in the browser, and a site with no brand mark gets the
+  generated tab icon `assets/gala-site-icon-v1.svg`). Schemas stay 3.58.0. The
+  peer range stays `^4.1.0`.
 - Serve template 4.24.0 (exact pin; the footer credit link now leads with "Own
   your audience instead of renting it."). Schemas stay 3.58.0. The peer range
   stays `^4.1.0`.

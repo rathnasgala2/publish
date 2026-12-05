@@ -63,7 +63,7 @@
   "devDependencies": {
     "@cyclonedx/cyclonedx-npm": "6.0.1",
     "@eslint/js": "10.0.1",
-    "@rathnasgala2/template": "4.24.0",
+    "@rathnasgala2/template": "4.25.0",
     "@rathnasgala2/theme-amaze": "4.2.2",
     "@rathnasgala2/theme-default": "4.2.1",
     "@rathnasgala2/theme-editorial": "4.2.2",
@@ -81,5 +81,10 @@
     "typescript": "5.9.3",
     "typescript-eslint": "8.70.0",
     "yaml": "2.9.0"
+  },
+  "overrides": {
+    "glob": "14.0.6",
+    "minimatch": "11.0.10",
+    "tar": "8.0.5"
   }
 }
