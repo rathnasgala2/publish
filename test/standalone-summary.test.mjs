@@ -82,6 +82,19 @@ test('renderStandaloneSummary: says so when nothing was switched off or the resu
   );
 });
 
+test('renderStandaloneSummary: a failed build never reads as "nothing was turned on"', () => {
+  const failed = JSON.stringify({
+    schemaId: 'urn:gala:publish-action:result:1',
+    command: 'build',
+    resultCode: 'UNSAFE_INPUT',
+    exitCode: 5,
+    findings: [],
+  });
+  const summary = renderStandaloneSummary(`${failed}\n`);
+  assert.match(summary, /did not finish, so nothing was deployed/u);
+  assert.ok(!summary.includes('Nothing: no feature'));
+});
+
 test('the script reads --result and prints the summary; a missing file still exits 0', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'gala-standalone-summary-'));
   try {

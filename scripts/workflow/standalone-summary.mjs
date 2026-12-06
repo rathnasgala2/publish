@@ -62,6 +62,11 @@ export function renderStandaloneSummary(text) {
   if (envelope === null) {
     return `${heading}The build's result could not be read, so this list is unavailable. The build log above shows what happened.\n`;
   }
+  if (envelope.resultCode !== 'SUCCESS') {
+    // A failed build switched nothing off: it built nothing. Saying "nothing
+    // was turned on" here would be a false statement about the repository.
+    return `${heading}The build did not finish, so nothing was deployed and this list is unavailable. The build log above shows what happened.\n`;
+  }
   const items = envelope.findings.filter(
     (finding) =>
       typeof finding.code === 'string' &&
