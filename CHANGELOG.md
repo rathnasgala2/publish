@@ -73,6 +73,13 @@ and this project adheres to
   nested 3.61.0, so a site whose author carried former names failed with
   `REQUEST_FIELD_UNKNOWN` at `/authors/0/formerNames`. The schema-pin guard and
   a new test now assert the hoisted root entry.
+- Serve template 4.28.0 (exact pin; schemas stay 3.61.0): five content blocks (a
+  `> [!TIP]` alert quote as a callout, and the `steps`, `stats`, `compare` and
+  `cta` fences) and the canvas spec. The end-to-end builds, including the one
+  through the network-disabled sandbox, assert that a post holding all five
+  builds to the expected figures (a callout with its link kept, a `cta` link
+  with `g-btn` and `rel="noopener"`) and that a malformed `stats` fence stays an
+  ordinary code block.
 - Serve template 4.27.0 (exact pin; schemas stay 3.61.0): a `mermaid` fenced
   block is drawn at build time into a light and a dark SVG, and the reader
   viewer script `assets/gala-diagram-v1.js` ships. The end-to-end builds,

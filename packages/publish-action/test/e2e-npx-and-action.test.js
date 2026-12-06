@@ -617,6 +617,43 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
               'title Not a supported diagram',
               '```',
               '',
+              '> [!WARNING]',
+              '> Back up first.',
+              '>',
+              '> Read the [restore guide](https://example.org/restore) before you start.',
+              '',
+              '```steps',
+              'title: Move in an afternoon',
+              'step1: Export your list',
+              'detail1: Download the CSV file.',
+              'step2: Import it',
+              '```',
+              '',
+              '```stats',
+              'value1: 42%',
+              'label1: of readers reply',
+              'value2: 3 min',
+              'label2: to publish a post',
+              '```',
+              '',
+              '```compare',
+              'left: Rented',
+              'right: Owned',
+              'left1: The platform owns the list',
+              'right1: You own the list',
+              '```',
+              '',
+              '```cta',
+              'label: Start free',
+              'url: https://galascribe.com',
+              '```',
+              '',
+              '```stats',
+              'value1: 7',
+              'label1: has a label',
+              'value2: 9',
+              '```',
+              '',
             ]
           : []),
       ].join('\n');
@@ -766,6 +803,44 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
     );
     assert.doesNotMatch(withDiagram, /data-gala-block="gantt"/u);
     assert.match(withDiagram, /Not a supported diagram/u);
+    // Template 4.28.0: the five content blocks render as figures; a malformed
+    // fence stays an ordinary code block.
+    /**
+     * @param {string} cls class name
+     * @returns {string[]} the opening tags of the figures with that class
+     */
+    const figureOf = (cls) =>
+      [...withDiagram.matchAll(/<figure\b[^>]*>/gu)]
+        .map((m) => m[0])
+        .filter((tag) => new RegExp(`class="[^"]*\\b${cls}\\b`, 'u').test(tag));
+    const callout = figureOf('g-callout');
+    assert.equal(callout.length, 1);
+    assert.match(callout[0] ?? '', /data-gala-callout="warning"/u);
+    assert.match(callout[0] ?? '', /role="note"/u);
+    assert.match(
+      withDiagram,
+      /<figure[^>]*g-callout[\s\S]*?<a [^>]*href="https:\/\/example\.org\/restore"[^>]*>restore guide<\/a>[\s\S]*?<\/figure>/u,
+    );
+    assert.match(
+      withDiagram,
+      /<figure[^>]*g-steps[^>]*>[\s\S]*?<ol\b[\s\S]*?<\/figure>/u,
+    );
+    assert.equal(figureOf('g-steps').length, 1);
+    assert.equal(figureOf('g-stats').length, 1);
+    assert.equal(figureOf('g-compare').length, 1);
+    assert.equal(figureOf('g-cta').length, 1);
+    const ctaLink = withDiagram.match(
+      /<figure[^>]*g-cta[\s\S]*?<a ([^>]*)>[\s\S]*?<\/figure>/u,
+    );
+    assert.ok(ctaLink);
+    assert.match(ctaLink[1] ?? '', /class="[^"]*\bg-btn\b/u);
+    assert.match(ctaLink[1] ?? '', /rel="[^"]*\bnoopener\b/u);
+    assert.match(ctaLink[1] ?? '', /href="https:\/\/galascribe\.com\/?"/u);
+    assert.match(withDiagram, /<pre[^>]*>[\s\S]*?value2: 9/u);
+    assert.equal(
+      [...withDiagram.matchAll(/<figure\b[^>]*g-stats/gu)].length,
+      1,
+    );
     // Template 4.25.1: the scroll reveal never fades content (contrast below the fold).
     assert.doesNotMatch(
       await read('assets/gala-base-v1.css'),
