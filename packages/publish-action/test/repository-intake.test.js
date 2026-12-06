@@ -4928,3 +4928,88 @@ test('a podcast cover that is also an inventoried image keeps both entries, and 
     await cleanup();
   }
 });
+
+/**
+ * Normalize a copy of the fixture repository whose only author file carries
+ * `extensions`, and return the normalized author.
+ *
+ * @param {Record<string, unknown>} extensions the author file's extensions
+ * @returns {Promise<Record<string, any>>} the author of the build input
+ */
+async function authorWithExtensions(extensions) {
+  const { dir, cleanup } = await mutableFixtureCopy();
+  try {
+    const file = path.join(dir, 'gala/authors/jane-doe.json');
+    const author = JSON.parse(await readFile(file, 'utf8'));
+    await writeFile(file, JSON.stringify({ ...author, extensions }));
+    const buildInput = /** @type {any} */ (
+      await buildBuildInputFromRepository({ repositoryDirectory: dir })
+    );
+    return buildInput.authors[0];
+  } finally {
+    await cleanup();
+  }
+}
+
+const FORMER_NAMES = 'com.galascribe.former-names';
+
+test('an author file without the former-names extension builds no formerNames', async () => {
+  assert.equal('formerNames' in (await authorWithExtensions({})), false);
+});
+
+test('an author file with only other extension keys builds no formerNames', async () => {
+  const author = await authorWithExtensions({ 'com.example.other': ['Old'] });
+  assert.equal('formerNames' in author, false);
+});
+
+test('former names reach the build input in order, as one end-to-end normalize', async () => {
+  const author = await authorWithExtensions({
+    [FORMER_NAMES]: ['Jane D.', 'J. Doe'],
+  });
+  assert.deepEqual(author.formerNames, ['Jane D.', 'J. Doe']);
+  assert.equal(author.displayName, 'Jane Doe');
+});
+
+test('former names that are not a list are dropped', async () => {
+  for (const value of ['Jane D.', { 0: 'Jane D.' }, 7, null]) {
+    const author = await authorWithExtensions({ [FORMER_NAMES]: value });
+    assert.equal('formerNames' in author, false);
+  }
+});
+
+test('a duplicate former name and the current display name are dropped', async () => {
+  const author = await authorWithExtensions({
+    [FORMER_NAMES]: ['Jane D.', 'Jane Doe', 'Jane D.', 'J. Doe'],
+  });
+  assert.deepEqual(author.formerNames, ['Jane D.', 'J. Doe']);
+});
+
+test('over-long, non-string, blank, multi-line and non-NFC former names are dropped', async () => {
+  const author = await authorWithExtensions({
+    [FORMER_NAMES]: [
+      'x'.repeat(121),
+      7,
+      null,
+      '',
+      '   ',
+      'Two\nLines',
+      'Café',
+      'x'.repeat(120),
+      'Jane D.',
+    ],
+  });
+  assert.deepEqual(author.formerNames, ['x'.repeat(120), 'Jane D.']);
+});
+
+test('a list with no usable name builds no formerNames', async () => {
+  const author = await authorWithExtensions({
+    [FORMER_NAMES]: [7, '', 'Jane Doe'],
+  });
+  assert.equal('formerNames' in author, false);
+});
+
+test('only the newest 20 former names are kept', async () => {
+  const names = Array.from({ length: 25 }, (_, n) => `Name ${n + 1}`);
+  const author = await authorWithExtensions({ [FORMER_NAMES]: names });
+  assert.deepEqual(author.formerNames, names.slice(5));
+});

@@ -25,6 +25,14 @@ and this project adheres to
 
 ### Added
 
+- Intake carries an author's former display names into the build input:
+  `extensions["com.galascribe.former-names"]` of the author file becomes the
+  normalized author's optional `formerNames` (only strings the schema accepts as
+  a display name, one line, not the current name, no duplicates, the newest 20;
+  anything malformed is dropped and never fails a build). It needs schemas
+  3.61.0, whose closed author shape admits the member, so it merges in the same
+  step as the pin to 3.61.0.
+
 - Intake carries `publication.json`'s `listen.podcast` into the build input as
   `publication.listen.podcast`, its `cover` resolved like the brand mark
   (`{path, sourceDigest}`, in the media inventory and the repository digest). A

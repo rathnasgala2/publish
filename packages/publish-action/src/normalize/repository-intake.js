@@ -238,7 +238,7 @@ import path from 'node:path';
 
 import { ACTIVE_DIGEST_PROFILES } from '@rathnasgala2/schemas/digest-profiles';
 
-import { assertValidDocument } from '../schema.js';
+import { assertValidDocument, validateGalaDocument } from '../schema.js';
 import { listRepositoryFiles, readFileWithDigest } from '../fs-util.js';
 import {
   currentRenderPolicyIdentity,
@@ -1041,6 +1041,56 @@ async function settlePodcast({
   return undefined;
 }
 
+/** The author-file extension in which the server records earlier display names. */
+const FORMER_NAMES_EXTENSION = 'com.galascribe.former-names';
+
+/** The most former names one author carries (the newest ones are kept). */
+const MAX_FORMER_NAMES = 20;
+
+/**
+ * The optional `formerNames` member of a normalized author: the earlier
+ * display names the server records in the author file under
+ * `extensions["com.galascribe.former-names"]` (a list, newest last). A name
+ * is kept when the author schema would accept it as `displayName` (NFC plain
+ * text of 1 to 120 graphemes, checked by the schema's own validator) and it
+ * is one line, not blank, not the current display name and not already
+ * listed; order is kept and only the newest {@link MAX_FORMER_NAMES} remain.
+ * Anything malformed is dropped silently: a build never fails over this.
+ *
+ * @param {Record<string, any>} authorDocument a validated author document
+ * @returns {{formerNames?: string[]}} the member, or nothing when no name
+ *   is kept
+ */
+function formerNamesMember(authorDocument) {
+  const listed = authorDocument.extensions?.[FORMER_NAMES_EXTENSION];
+  if (!Array.isArray(listed)) {
+    return {};
+  }
+  /** @type {Set<string>} */
+  const seen = new Set([authorDocument.displayName]);
+  /** @type {string[]} */
+  const kept = [];
+  for (const name of listed) {
+    if (
+      typeof name !== 'string' ||
+      seen.has(name) ||
+      name.trim() === '' ||
+      /[\r\n\u2028\u2029]/u.test(name) ||
+      !validateGalaDocument(SCHEMA.author, {
+        ...authorDocument,
+        displayName: name,
+      }).valid
+    ) {
+      continue;
+    }
+    seen.add(name);
+    kept.push(name);
+  }
+  return kept.length === 0
+    ? {}
+    : { formerNames: kept.slice(Math.max(0, kept.length - MAX_FORMER_NAMES)) };
+}
+
 /**
  * Build one validated `urn:gala:schema:build-input:2.0.0` document from a
  * repository directory (S2-T20 deliverable (1)).
@@ -1175,6 +1225,7 @@ export async function buildBuildInputFromRepository({
         ? { pronouns: authorDoc.document.pronouns }
         : {}),
       links: authorDoc.document.links,
+      ...formerNamesMember(authorDoc.document),
       localized: authorDoc.document.localized,
       sourcePath: authorRef,
       sourceDigest: authorDoc.digest,

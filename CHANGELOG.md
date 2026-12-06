@@ -23,6 +23,16 @@ and this project adheres to
   unchanged. Sites pick this up by pinning the new toolchain commit in their
   caller workflow.
 
+### Added
+
+- Intake carries an author's former display names into the build input:
+  `extensions["com.galascribe.former-names"]` of the author file becomes the
+  normalized author's optional `formerNames` (only strings the schema accepts as
+  a display name, one line, not the current name, no duplicates, the newest 20;
+  anything malformed is dropped and never fails a build). It needs schemas
+  3.61.0, whose closed author shape admits the member, so it merges in the same
+  step as the pin to 3.61.0.
+
 ### Security
 
 - Development dependencies with published advisories move to fixed versions:
