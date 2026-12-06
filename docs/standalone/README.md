@@ -153,6 +153,24 @@ the run and read "What this site no longer has" in its summary.
   a site that depends on nobody else's repository, fork `rathnasgala2/publish`
   and point the workflow file at your fork.
 
+## If a build is refused
+
+A refused build deploys nothing; your live site stays as it was. The reason is
+in the failed run on the Actions tab.
+
+- **"Branch is not allowed to deploy to github-pages".** Step 3 was missed. Add
+  your main branch to the `github-pages` environment and run the workflow again.
+- **`STANDALONE_TEMPLATE_UNSUPPORTED`.** The version of the build tools named in
+  your workflow file is older than the standalone build. Replace both commit
+  values in the file with a newer release of `rathnasgala2/publish`.
+- **`STANDALONE_OUTPUT_NOT_CLEAN`.** The build produced a page that still
+  carried a Galascribe reader feature, so it stopped instead of publishing it.
+  This is a fault in the build tools, not in your writing. Move to a newer
+  release of `rathnasgala2/publish`; if it persists, open an issue on that
+  repository with the paths the run lists.
+- **Any other failure** names the file and the rule it broke, most often the
+  settings block at the top of a post. Fix the file and push again.
+
 ## What this does not do
 
 - It does not move your site off GitHub Pages. A site that Galascribe published
