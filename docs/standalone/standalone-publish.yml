@@ -30,6 +30,6 @@ jobs:
     # same value in `publish_toolchain_ref`, with the release you want. The
     # value below is a real, resolvable `rathnasgala2/publish` commit, not an
     # all-zero sentinel.
-    uses: rathnasgala2/publish/.github/workflows/standalone-v2.yml@3a98db56ba84df80fa9435a91157da9fd1b11816
+    uses: rathnasgala2/publish/.github/workflows/standalone-v2.yml@2d3a62bb4d3f06420d73b5e4a9d33e9430790a28
     with:
-      publish_toolchain_ref: 3a98db56ba84df80fa9435a91157da9fd1b11816
+      publish_toolchain_ref: 2d3a62bb4d3f06420d73b5e4a9d33e9430790a28
