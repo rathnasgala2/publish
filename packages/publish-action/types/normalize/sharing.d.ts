@@ -16,6 +16,38 @@ export function parseSharingDocument(doc: unknown): {
     };
 } | null;
 /**
+ * Fetch and validate the platform sharing document: up to two tries, each
+ * with the timeout; the same shape validator as `resolveSharing`.
+ *
+ * @param {object} options options
+ * @param {string} options.url the document URL
+ * @param {typeof fetch} [options.fetchImpl] injected fetch
+ * @param {number} [options.timeoutMs] per-attempt timeout
+ * @returns {Promise<{document: NonNullable<ReturnType<typeof parseSharingDocument>> | null, failure: string}>}
+ *   the validated document, or `null` with what went wrong
+ */
+export function fetchSharingList({ url, fetchImpl, timeoutMs, }: {
+    url: string;
+    fetchImpl?: typeof fetch | undefined;
+    timeoutMs?: number | undefined;
+}): Promise<{
+    document: NonNullable<ReturnType<typeof parseSharingDocument>> | null;
+    failure: string;
+}>;
+/**
+ * Read the handed-over sharing document: a regular file of at most
+ * {@link SHARING_MAX_BYTES}, JSON only, validated by `parseSharingDocument`.
+ * The file is data; nothing in it is executed.
+ *
+ * @param {string} file absolute path of the handed-over file
+ * @returns {Promise<{document: NonNullable<ReturnType<typeof parseSharingDocument>> | null, failure: string}>}
+ *   the validated document, or `null` with what went wrong
+ */
+export function readSharingFile(file: string): Promise<{
+    document: NonNullable<ReturnType<typeof parseSharingDocument>> | null;
+    failure: string;
+}>;
+/**
  * Resolve the build input's `sharing` member.
  *
  * @param {object} options options
@@ -24,14 +56,16 @@ export function parseSharingDocument(doc: unknown): {
  * @param {import('../types.js').PublishActionFinding[]} options.warnings receives the non-blocking finding
  * @param {typeof fetch} [options.fetchImpl] injected fetch
  * @param {number} [options.timeoutMs] per-attempt timeout
+ * @param {string} [options.sharingFile] the handed-over document; when given, the network is never used
  * @returns {Promise<{targets: string[], reddit?: {community: string}, x?: {via: string}}>} the resolved member
  */
-export function resolveSharing({ apiOrigin, siteTargets, warnings, fetchImpl, timeoutMs, }: {
+export function resolveSharing({ apiOrigin, siteTargets, warnings, fetchImpl, timeoutMs, sharingFile, }: {
     apiOrigin: string;
     siteTargets: readonly string[] | undefined;
     warnings: import("../types.js").PublishActionFinding[];
     fetchImpl?: typeof fetch | undefined;
     timeoutMs?: number | undefined;
+    sharingFile?: string | undefined;
 }): Promise<{
     targets: string[];
     reddit?: {
@@ -41,19 +75,10 @@ export function resolveSharing({ apiOrigin, siteTargets, warnings, fetchImpl, ti
         via: string;
     };
 }>;
-/**
- * Resolve the build input's `sharing` member (One sharing list round).
- *
- * The platform publishes its sharing catalogue at
- * `GET <apiOrigin>/v2/public/sharing` (no auth). The site's own
- * `publication.sharing.targets` is intersected with the catalogue's
- * `networks` (order kept); a site without the member gets `defaults`. When
- * the document cannot be fetched or is malformed, the site's own targets are
- * kept as authored (else `['copy-link']`) and a `SHARING_DEFAULTS_UNAVAILABLE`
- * warning is raised, so a platform outage never blocks a publish.
- *
- * @module
- */
 /** Every share target the toolchain knows, in display order. */
 export const SHARING_NETWORKS: readonly string[];
 export const SHARING_TIMEOUT_MS: 5000;
+/** The largest sharing document read, from the network or from a file. */
+export const SHARING_MAX_BYTES: 65536;
+/** The environment variable that names the handed-over sharing document. */
+export const SHARING_FILE_ENV: "GALA_SHARING_LIST_FILE";
