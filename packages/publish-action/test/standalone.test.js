@@ -317,9 +317,13 @@ async function writeSpyWorkspace(root, optionsFile, behaviour = {}) {
       `import { mkdirSync, writeFileSync } from 'node:fs';`,
       `import { renderPublication as real } from ${JSON.stringify(realEntry)};`,
       `export * from ${JSON.stringify(realEntry)};`,
+      // Always declared here: a local export shadows the same name coming
+      // through `export *`, so the stub decides the marker whatever template
+      // version is installed. `undefined` models a template that predates
+      // the marker (the check is `=== true`).
       behaviour.supported
         ? 'export const STANDALONE_RENDER_SUPPORTED = true;'
-        : '',
+        : 'export const STANDALONE_RENDER_SUPPORTED = undefined;',
       `export async function renderPublication(buildInput, options) {`,
       `  writeFileSync(${JSON.stringify(optionsFile)}, JSON.stringify(Object.keys(options)));`,
       `  const { standalone, ...rest } = options;`,
