@@ -65,6 +65,8 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.27.0 (exact pin; Mermaid diagrams drawn at build time).
+  Schemas stay 3.61.0. The peer range stays `^4.1.0`.
 - Serve template 4.26.0 (exact pin) and schemas 3.61.0 (exact pin). The peer
   range stays `^4.1.0`.
 - Serve template 4.25.1 (exact pin; the scroll reveal moves content into place

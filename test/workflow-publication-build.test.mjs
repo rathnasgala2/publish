@@ -362,6 +362,41 @@ test(
             '',
           ].join('\n'),
         );
+        // An article with a supported and an unsupported diagram fence.
+        writeFileSync(
+          path.join(repository, 'content/diagram-article.md'),
+          [
+            '---',
+            'schemaId: urn:gala:schema:content-frontmatter:2.0.0',
+            "schemaVersion: '2.0.0'",
+            'id: 01912345-6789-7abc-89ab-0123456789f3',
+            'kind: article',
+            'title: Diagram article',
+            'language: en-US',
+            'authors:',
+            `  - ${author.id}`,
+            'tags: []',
+            'status: published',
+            "createdAt: '2026-09-15T00:00:00.000Z'",
+            "publishedAt: '2026-09-15T00:00:00.000Z'",
+            'slug: diagram-article',
+            'redirects: []',
+            'extensions: {}',
+            '---',
+            '',
+            '# Diagram article',
+            '',
+            '```mermaid',
+            'flowchart LR',
+            '  A[Write] --> B[Publish]',
+            '```',
+            '',
+            '```gantt',
+            'title Not a supported diagram',
+            '```',
+            '',
+          ].join('\n'),
+        );
       },
       ({ output }) => {
         const buildInput = JSON.parse(
@@ -384,6 +419,50 @@ test(
           assert.match(page, new RegExp(`data-share="${target}"`, 'u'));
         }
         assert.match(page, /reddit\.com\/r\/Galascribe\/submit/u);
+        // Template 4.27.0: the diagram is drawn inside the network-less
+        // sandbox into one light and one dark SVG; an unsupported type stays code.
+        const mediaRoot = path.join(output, 'artifact/assets/media');
+        const diagramFiles = readdirSync(mediaRoot).flatMap((hash) =>
+          readdirSync(path.join(mediaRoot, hash))
+            .filter((name) => /^diagram-(light|dark)\.svg$/u.test(name))
+            .map((name) => `assets/media/${hash}/${name}`),
+        );
+        assert.deepEqual(
+          diagramFiles.map((file) => path.basename(file)).sort(),
+          ['diagram-dark.svg', 'diagram-light.svg'],
+        );
+        for (const file of diagramFiles) {
+          const svg = readFileSync(path.join(output, 'artifact', file), 'utf8');
+          assert.match(svg, /^<svg /u);
+          assert.doesNotMatch(svg, /fonts\.googleapis|@import|<script/u);
+          assert.deepEqual(
+            [...svg.matchAll(/https?:\/\/[^"'\s)]*/gu)]
+              .map((match) => match[0])
+              .filter((url) => !url.startsWith('http://www.w3.org/')),
+            [],
+          );
+        }
+        const diagramPage = readFileSync(
+          path.join(output, 'artifact/diagram-article/index.html'),
+          'utf8',
+        );
+        assert.match(
+          diagramPage,
+          /<figure class="g-diagram" data-gala-block="mermaid">/u,
+        );
+        for (const file of diagramFiles) {
+          assert.ok(diagramPage.includes(file));
+        }
+        assert.ok(
+          existsSync(path.join(output, 'artifact/assets/gala-diagram-v1.js')),
+        );
+        const manifest = readFileSync(
+          path.join(output, 'work/artifact-manifest.json'),
+          'utf8',
+        );
+        assert.ok(manifest.includes('assets/gala-diagram-v1.js'));
+        assert.doesNotMatch(diagramPage, /data-gala-block="gantt"/u);
+        assert.match(diagramPage, /Not a supported diagram/u);
       },
     );
   },

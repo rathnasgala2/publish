@@ -606,6 +606,19 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
         ...(slug === 'post-two'
           ? ['A claim worth a note.[^1]', '', '[^1]: The note text.', '']
           : []),
+        ...(slug === 'post-three'
+          ? [
+              '```mermaid',
+              'flowchart LR',
+              '  A[Write] --> B[Publish]',
+              '```',
+              '',
+              '```gantt',
+              'title Not a supported diagram',
+              '```',
+              '',
+            ]
+          : []),
       ].join('\n');
     await write(
       path.join(repository, 'content/post-two.md'),
@@ -706,6 +719,53 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
     // current author page (intake handed over `formerNames`).
     assert.deepEqual(buildInput.authors[0].formerNames, ['Janet Doe']);
     assert.match(await read('authors/janet-doe/index.html'), /jane-doe/u);
+    // Template 4.27.0: a mermaid fence is drawn at build time into one light
+    // and one dark SVG with no remote reference; an unsupported type stays code.
+    const { readdir } = await import('node:fs/promises');
+    const mediaRoot = path.join(outputDirectory, 'assets/media');
+    const diagramFiles = [];
+    for (const hash of await readdir(mediaRoot)) {
+      for (const name of await readdir(path.join(mediaRoot, hash))) {
+        if (/^diagram-(light|dark)\.svg$/u.test(name)) {
+          diagramFiles.push(`assets/media/${hash}/${name}`);
+        }
+      }
+    }
+    assert.deepEqual(diagramFiles.map((f) => f.replace(/^.*\//u, '')).sort(), [
+      'diagram-dark.svg',
+      'diagram-light.svg',
+    ]);
+    for (const file of diagramFiles) {
+      const svg = await read(file);
+      assert.match(svg, /^<svg /u);
+      assert.doesNotMatch(svg, /fonts\.googleapis|@import|<script/u);
+      assert.deepEqual(
+        [...svg.matchAll(/https?:\/\/[^"'\s)]*/gu)]
+          .map((m) => m[0])
+          .filter((u) => !u.startsWith('http://www.w3.org/')),
+        [],
+      );
+    }
+    const withDiagram = await read('post-three/index.html');
+    assert.match(
+      withDiagram,
+      /<figure class="g-diagram" data-gala-block="mermaid">/u,
+    );
+    for (const file of diagramFiles) {
+      assert.ok(withDiagram.includes(file.replace(/^assets\//u, 'assets/')));
+    }
+    assert.match(await read('assets/gala-diagram-v1.js'), /\S/u);
+    const diagramManifest = JSON.parse(
+      await readFile(
+        path.join(workDirectory, 'artifact-manifest.json'),
+        'utf8',
+      ),
+    );
+    assert.ok(
+      JSON.stringify(diagramManifest).includes('assets/gala-diagram-v1.js'),
+    );
+    assert.doesNotMatch(withDiagram, /data-gala-block="gantt"/u);
+    assert.match(withDiagram, /Not a supported diagram/u);
     // Template 4.25.1: the scroll reveal never fades content (contrast below the fold).
     assert.doesNotMatch(
       await read('assets/gala-base-v1.css'),

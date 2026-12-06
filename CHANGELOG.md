@@ -73,6 +73,12 @@ and this project adheres to
   nested 3.61.0, so a site whose author carried former names failed with
   `REQUEST_FIELD_UNKNOWN` at `/authors/0/formerNames`. The schema-pin guard and
   a new test now assert the hoisted root entry.
+- Serve template 4.27.0 (exact pin; schemas stay 3.61.0): a `mermaid` fenced
+  block is drawn at build time into a light and a dark SVG, and the reader
+  viewer script `assets/gala-diagram-v1.js` ships. The end-to-end builds,
+  including the one through the network-disabled sandbox, assert that a mermaid
+  flowchart builds to exactly one light and one dark SVG with no remote
+  reference and that an unsupported diagram type stays an ordinary code block.
 - Serve template 4.26.0 and schemas 3.61.0 (exact pins): a renamed author's
   former addresses redirect to the current author page, each section heading of
   a page carries a small `#` link, the header buttons reach 44px on a touch
