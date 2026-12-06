@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-06
+
 ### Fixed
 
 - A Pages deployment that ends `deployment_failed` is retried with a fresh

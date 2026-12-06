@@ -190,8 +190,8 @@ const DECLARED_LIMITS = Object.freeze({
  * `(adapterId, adapterVersion)`: release 0045 seeded the three adapters at
  * `2.0.0` (the protocol version, a mistake LOCAL-64 corrects), release 0046
  * superseded those and admitted package version `0.1.0`; release 0063
- * superseded `0.1.0` and admitted `0.1.1`. The `github-pages` releases `0.1.2`
- * and `0.1.3` were each admitted beside the earlier ones (nothing superseded),
+ * superseded `0.1.0` and admitted `0.1.1`. The `github-pages` releases `0.1.2`,
+ * `0.1.3` and `0.1.4` were each admitted beside the earlier ones (nothing superseded),
  * so a lock that pins the previous release stays publishable. A row with
  * a `supersededAt` admits nothing. Digests are derived, see
  * {@link admissionRow}.
@@ -210,6 +210,7 @@ export const ADMISSION_ROWS = Object.freeze(
     ['github-pages', '0.1.1', null],
     ['github-pages', '0.1.2', null],
     ['github-pages', '0.1.3', null],
+    ['github-pages', '0.1.4', null],
     ['do-spaces', '0.1.1', null],
   ]).map(([adapterId, adapterVersion, supersededAt]) =>
     Object.freeze({
