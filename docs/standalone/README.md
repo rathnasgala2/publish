@@ -42,21 +42,21 @@ would not come with it.
 
 ### For you
 
-| Tool                                                                                  | After you leave                                                                                                    |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| The Galascribe editor and preview                                                     | Gone. You write Markdown files in `content/` and push them with git, or edit them on github.com.                   |
-| Publish button, review and approval                                                   | Gone. Every push to your main branch publishes. Nothing checks a change before it goes live.                       |
-| Scheduled posts                                                                       | A post dated for the future goes live at the next daily rebuild on or after its day (UTC), not at a time you pick. |
-| The warning before a publish that would remove pages                                  | Gone. A push that deletes posts removes them from the site.                                                        |
-| History, undo and restore                                                             | Gone from the screen. Git history still has every version.                                                         |
-| Subscribers, followers and messages screens                                           | Gone.                                                                                                              |
-| Newsletter sending, sequences and referrals                                           | Gone.                                                                                                              |
-| Interview and "Make a video"                                                          | Gone.                                                                                                              |
-| Sending posts to dev.to, WordPress, Ghost, Bluesky, Mastodon, Telegram, Discord and X | Gone. Copies already sent stay where they are.                                                                     |
-| Webhooks                                                                              | No more are sent.                                                                                                  |
-| Telling search engines about a new post (IndexNow)                                    | Stops. Your sitemap is still published, so search engines find posts by themselves, more slowly.                   |
-| Teammates, roles and your plan                                                        | End with the site. Access to the repository is whatever you set on GitHub.                                         |
-| Automatic updates to the build tools                                                  | Stop. Your site keeps building with the version you pin. You choose when to move to a newer one.                   |
+| Tool                                                                                  | After you leave                                                                                                                                           |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Galascribe editor and preview                                                     | Gone. You write Markdown files in `content/` and push them with git, or edit them on github.com.                                                          |
+| Publish button, review and approval                                                   | Gone. Every push to your main branch publishes. Nothing checks a change before it goes live.                                                              |
+| Scheduled posts                                                                       | A post dated for the future goes live at the next daily rebuild on or after its day (UTC), not at a time you pick.                                        |
+| The warning before a publish that would remove pages                                  | Gone. A push that deletes posts removes them from the site.                                                                                               |
+| History, undo and restore                                                             | Gone from the screen. Git history still has every version.                                                                                                |
+| Subscribers, followers and messages screens                                           | Gone.                                                                                                                                                     |
+| Newsletter sending, sequences and referrals                                           | Gone.                                                                                                                                                     |
+| Interview and "Make a video"                                                          | Gone.                                                                                                                                                     |
+| Sending posts to dev.to, WordPress, Ghost, Bluesky, Mastodon, Telegram, Discord and X | Gone. Copies already sent stay where they are.                                                                                                            |
+| Webhooks                                                                              | No more are sent.                                                                                                                                         |
+| Telling search engines about a new post (IndexNow)                                    | Stops. Your sitemap is still published, so search engines find posts by themselves, more slowly.                                                          |
+| Teammates, roles and your plan                                                        | End with the site. Access to the repository is whatever you set on GitHub.                                                                                |
+| Automatic updates to the build tools                                                  | Stop. Your site keeps building with the version you pin. Fixes and new features in later versions may not reach your site: see "Writing after you leave". |
 
 Each time your site builds after you leave, the run summary on GitHub lists the
 features in your settings that were switched off, so you can see exactly what
@@ -146,9 +146,14 @@ the run and read "What this site no longer has" in its summary.
   `schedule` lines from the workflow file if you never date posts ahead.
 - A build that fails leaves your live site as it was. Open the failed run on the
   Actions tab to read why.
-- The workflow file names one exact version of the build tools, twice. To move
-  to a newer version, replace both with the commit of the release you want from
-  `rathnasgala2/publish`.
+- The workflow file names one exact version of the build tools, twice. Your site
+  keeps building with that version for as long as you leave it there.
+- Moving to a newer version is not guaranteed to work. Your repository has a
+  lock file, `gala.lock.json`, that records the theme and tool versions
+  Galascribe last set, and nothing updates it after you leave. A newer release
+  of `rathnasgala2/publish` builds your site only while it still accepts those
+  versions. To try one, replace both commit values with the release you want; if
+  the build is refused with a `LOCK_` error, put the old values back.
 - The build tools, the template and the themes are open source (Apache-2.0). For
   a site that depends on nobody else's repository, fork `rathnasgala2/publish`
   and point the workflow file at your fork.
