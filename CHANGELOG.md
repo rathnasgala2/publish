@@ -42,6 +42,12 @@ and this project adheres to
 
 ### Changed
 
+- The root of the toolchain's own tree now pins `@rathnasgala2/schemas` 3.61.0
+  (root devDependency). The renderer the managed build runs resolves schemas
+  from that root, which npm had left on 3.58.0 while the workspace packages
+  nested 3.61.0, so a site whose author carried former names failed with
+  `REQUEST_FIELD_UNKNOWN` at `/authors/0/formerNames`. The schema-pin guard and
+  a new test now assert the hoisted root entry.
 - Serve template 4.26.0 and schemas 3.61.0 (exact pins): a renamed author's
   former addresses redirect to the current author page, each section heading of
   a page carries a small `#` link, the header buttons reach 44px on a touch

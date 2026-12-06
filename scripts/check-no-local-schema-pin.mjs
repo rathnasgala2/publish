@@ -61,6 +61,25 @@ async function main() {
       );
     }
   }
+  // The renderer the managed build runs resolves schemas from the ROOT of the
+  // installed tree, so that hoisted copy must be the pinned release too.
+  const rootManifest = JSON.parse(await readFile('package.json', 'utf8'));
+  if (
+    rootManifest.devDependencies?.['@rathnasgala2/schemas'] !==
+    EXPECTED_SPECIFIER
+  ) {
+    diagnostics.push(
+      `package.json: the root devDependency @rathnasgala2/schemas must be ${EXPECTED_SPECIFIER} exactly.`,
+    );
+  }
+  const rootLock = JSON.parse(await readFile('package-lock.json', 'utf8'));
+  const hoisted =
+    rootLock.packages?.['node_modules/@rathnasgala2/schemas']?.version;
+  if (hoisted !== EXPECTED_SPECIFIER) {
+    diagnostics.push(
+      `package-lock.json: the hoisted root @rathnasgala2/schemas is ${hoisted}, not ${EXPECTED_SPECIFIER}.`,
+    );
+  }
   if (diagnostics.length > 0) {
     throw new Error(diagnostics.join('\n'));
   }
