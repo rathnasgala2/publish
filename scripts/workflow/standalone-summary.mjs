@@ -25,7 +25,7 @@ const FINDING_PREFIX = 'STANDALONE_';
  * is a JSON object carrying the result schema id.
  *
  * @param {string} text the captured stdout
- * @returns {{findings: {code: string, severity: string, detail: string}[]} | null}
+ * @returns {{resultCode?: string, findings: {code: string, severity: string, detail: string}[]} | null}
  *   the envelope, or null when no line is one
  */
 export function findResultEnvelope(text) {
