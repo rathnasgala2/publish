@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- `adapter-github-pages` 0.1.4: a Pages deployment that ends `deployment_failed`
+  is retried with a fresh deployment of the same artifact (up to three tries
+  under one deadline, every try journalled). The installed catalog row, the
+  admitted previous row 0.1.3 and the admission row follow the convention in
+  README "Releasing an adapter".
+
 ### Fixed
 
 - The platform sharing list reaches the managed build. It was fetched inside the
