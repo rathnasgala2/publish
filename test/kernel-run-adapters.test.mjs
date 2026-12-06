@@ -52,6 +52,10 @@ import { startFakeSpaces } from '../packages/adapter-do-spaces/test/fake-s3-serv
 
 import { decodeFrozenEnvelope } from '../scripts/workflow/frozen-envelope.mjs';
 import { runKernelDeployment } from '../scripts/workflow/kernel-run.mjs';
+import {
+  canonicalJson,
+  taggedDigest,
+} from '../scripts/workflow/workload-identity.mjs';
 import { validateReceiptSubmission } from '../scripts/workflow/workload-contract.mjs';
 import { buildReceiptSubmission } from '../scripts/workflow/workload-requests.mjs';
 import {
@@ -1269,4 +1273,75 @@ test('journalled messages redact any 24-character base64 or URL-safe run, and ke
   assert.match(message, /DEPLOY_ENVELOPE_INTENT_MISMATCH/u);
   assert.match(message, /sha256:a{64}/u);
   assert.match(message, /b{23}/u, 'a 23-character run is not a key');
+});
+
+test('a retried github-pages deployment is one activation attempt carrying every try in its evidence', async () => {
+  const provider = await startFakePagesProvider({
+    repository: 'kernel-run-retry',
+    createStatuses: [['deployment_failed'], ['succeed']],
+  });
+  try {
+    const destination = {
+      owner: provider.owner,
+      repository: provider.repository,
+      repositoryId: '9101',
+      repositoryOwnerId: '99001',
+      apiOrigin: provider.apiOrigin,
+      publicBaseUrl: provider.publicBaseUrl,
+      token: provider.token,
+      publishCarrier: provider.publishCarrier,
+      headSha: '1c14dcdff9501ef74b8b7a5897fba69c586fa76a',
+      fetch: provider.fetch,
+      /**
+       * @returns {Promise<void>} resolves immediately
+       */
+      sleep: () => Promise.resolve(),
+    };
+    const envelope = envelopeFor('@rathnasgala2/adapter-github-pages');
+    const intent = intentFor({
+      adapterId: 'github-pages',
+      artifactDigest: pages.computeArtifactDigest(envelope.files),
+      baseUrl: `${provider.publicBaseUrl}/`,
+      seed: 'pages-retry',
+      envelope,
+      providerBinding: {
+        owner: provider.owner,
+        repository: provider.repository,
+      },
+    });
+    const outcome = await runKernelDeployment({
+      adapterModule: { ...pages },
+      destination,
+      destinationIdentity: intent.destination,
+      intent,
+      files: envelope.files,
+      activateExtras: oidcFor(destination),
+    });
+    assert.equal(outcome.decision, 'activate');
+    assert.deepEqual(
+      outcome.journal.attempts.map((attempt) => attempt.stage),
+      ['staging', 'activation', 'cleanup'],
+    );
+    assert.equal(provider.createCalls.length, 2);
+    const activation = outcome.journal.attempts[1];
+    assert.equal(activation?.outcome, 'succeeded');
+    const id = provider.createCalls[0].pagesBuildVersion;
+    assert.equal(
+      activation?.evidenceDigest,
+      taggedDigest(
+        canonicalJson({
+          decision: 'activate',
+          idempotent: false,
+          deploymentAttempts: [
+            { try: 1, status: 'deployment_failed', deploymentId: id },
+            { try: 2, status: 'succeed', deploymentId: id },
+          ],
+        }),
+      ),
+      'both tries are in the one activation attempt evidence',
+    );
+    assertJournalIsSubmittable(outcome, intent);
+  } finally {
+    await provider.stop();
+  }
 });

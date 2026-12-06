@@ -52,8 +52,14 @@ const API_ORIGIN = 'https://api.github.com';
  *   repository?: string,
  *   token?: string,
  *   cancelBehaviour?: 'terminal' | 'ambiguous',
- *   statusSequence?: readonly string[]
- * }} [options] optional overrides; `statusSequence` is the exact status
+ *   statusSequence?: readonly string[],
+ *   createStatuses?: readonly (readonly string[])[],
+ *   serveOnFailure?: boolean,
+ *   rejectRepeatedVersion?: boolean
+ * }} [options] optional overrides; `createStatuses[n]` is the status series of
+ *   the n-th create call (later creates use `statusSequence`), `serveOnFailure`
+ *   materializes the artifact when a series reports `deployment_failed`,
+ *   `rejectRepeatedVersion` answers 422 to a second create of one version; `statusSequence` is the exact status
  *   series the deployment status endpoint returns, one per poll
  * @returns {Promise<FakePagesProvider>} the started provider
  */
@@ -171,6 +177,14 @@ export async function startFakePagesProvider(options = {}) {
         json(response, 422, { message: 'artifact not found' });
         return;
       }
+      if (
+        options.rejectRepeatedVersion === true &&
+        createCalls.some((call) => call.pagesBuildVersion === id)
+      ) {
+        json(response, 422, { message: 'deployment already exists' });
+        return;
+      }
+      const createIndex = createCalls.length;
       createCalls.push({
         pagesBuildVersion: id,
         artifactId,
@@ -180,7 +194,12 @@ export async function startFakePagesProvider(options = {}) {
       });
       // A re-deploy of the same commit answers the same id and starts a
       // fresh deployment, as GitHub does (the id is the commit SHA).
-      deployments.set(id, { statusIndex: 0, artifactId });
+      const own = options.createStatuses?.[createIndex];
+      deployments.set(id, {
+        statusIndex: 0,
+        artifactId,
+        ...(own === undefined ? {} : { statuses: own }),
+      });
       json(response, 200, {
         id,
         status_url: `${API_ORIGIN}${base}/deployments/${id}/status`,
@@ -216,7 +235,10 @@ export async function startFakePagesProvider(options = {}) {
       const index = Math.min(deployment.statusIndex, series.length - 1);
       const status = String(series[index]);
       deployment.statusIndex += 1;
-      if (status === 'succeed') {
+      if (
+        status === 'succeed' ||
+        (status === 'deployment_failed' && options.serveOnFailure === true)
+      ) {
         materialize(deployment.artifactId);
       }
       json(response, 200, { status });

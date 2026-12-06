@@ -721,6 +721,9 @@ export async function runKernelDeployment(run) {
       evidence: {
         decision: activation.decision,
         idempotent: activation.idempotent === true,
+        ...(Array.isArray(activation.deploymentAttempts)
+          ? { deploymentAttempts: activation.deploymentAttempts }
+          : {}),
       },
       result: { generationId: activation.generationId },
       startedAt: activateStartedAt,

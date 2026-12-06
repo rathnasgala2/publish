@@ -621,6 +621,23 @@ function requirePagesOidc(destination, input) {
   };
 }
 
+/** The only terminal status a fresh deployment is created after. */
+const RETRYABLE_STATUS = 'deployment_failed';
+/** Deployments created for one activation, the first included. */
+const DEPLOYMENT_MAX_TRIES = 3;
+/** Seconds to pause before the second and the third deployment. */
+const DEPLOYMENT_RETRY_PAUSES_SECONDS = Object.freeze([30, 60]);
+
+/**
+ * @param {number} seconds seconds to wait
+ * @returns {Promise<void>} resolves after the wait
+ */
+function retrySleep(seconds) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, seconds * 1000);
+  });
+}
+
 /**
  * `activate`: create exactly one Pages deployment for a staged carrier and
  * poll it to a terminal status (`activation: provider-promotion`).
@@ -806,23 +823,67 @@ export async function activate(input) {
   });
 
   state.inFlight.set(input.generationId, pagesBuildVersion);
-  const created = await createDeployment(context, {
-    pagesArtifactId: record.pagesArtifactId,
-    pagesBuildVersion,
-    oidcToken: oidc.token,
-    oidcExpectation: oidc.expectation,
-  });
-  const polled = await pollDeployment(context, pagesBuildVersion, {
-    ...(input.destination.sleep === undefined
-      ? {}
-      : { sleep: input.destination.sleep }),
-  });
+  /** @type {{try: number, status: string, deploymentId: string}[]} */
+  const deploymentAttempts = [];
+  /** @type {Awaited<ReturnType<typeof createDeployment>> | undefined} */
+  let created;
+  /** @type {Awaited<ReturnType<typeof pollDeployment>> | undefined} */
+  let polled;
+  for (let attemptNumber = 1; ; attemptNumber += 1) {
+    try {
+      created = await createDeployment(context, {
+        pagesArtifactId: record.pagesArtifactId,
+        pagesBuildVersion,
+        oidcToken: oidc.token,
+        oidcExpectation: oidc.expectation,
+      });
+    } catch (failure) {
+      if (attemptNumber === 1) {
+        throw failure;
+      }
+      // GitHub refused a repeated create for the same version after a
+      // failed deployment: never loop on it, fail clearly instead.
+      throw new PagesAdapterError(
+        `PAGES_DEPLOYMENT_RETRY_REJECTED`,
+        `try ${attemptNumber} of ${DEPLOYMENT_MAX_TRIES}: the provider refused a fresh deployment for ${pagesBuildVersion} after ${deploymentAttempts.map((entry) => entry.status).join(', ')}: ${failure instanceof Error ? failure.message : String(failure)}`,
+      );
+    }
+    polled = await pollDeployment(context, pagesBuildVersion, {
+      ...(input.destination.sleep === undefined
+        ? {}
+        : { sleep: input.destination.sleep }),
+    });
+    deploymentAttempts.push({
+      try: attemptNumber,
+      status: polled.status,
+      deploymentId: String(created.pagesDeploymentId),
+    });
+    // Only `deployment_failed` is retried: cancellation (a newer
+    // deployment), content failure and loss behave exactly as before.
+    if (
+      polled.succeeded ||
+      polled.status !== RETRYABLE_STATUS ||
+      attemptNumber >= DEPLOYMENT_MAX_TRIES
+    ) {
+      break;
+    }
+    // A failed deployment can still have been served: look before creating
+    // another, so a landed generation is never deployed twice.
+    const nowServed = await readServedGeneration(input.destination);
+    if (nowServed.generationId === input.generationId) {
+      polled = { ...polled, succeeded: true };
+      break;
+    }
+    await (input.destination.sleep ?? retrySleep)(
+      DEPLOYMENT_RETRY_PAUSES_SECONDS[attemptNumber - 1],
+    );
+  }
   state.inFlight.delete(input.generationId);
 
   if (!polled.succeeded) {
     throw new PagesAdapterError(
       `PAGES_DEPLOYMENT_FAILED`,
-      `deployment ${pagesBuildVersion} reached terminal status ${polled.status}`,
+      `deployment ${pagesBuildVersion} reached terminal status ${polled.status}${deploymentAttempts.length > 1 ? ` after ${deploymentAttempts.length} tries` : ''}`,
     );
   }
 
@@ -846,6 +907,7 @@ export async function activate(input) {
     pagesDeploymentId: String(created.pagesDeploymentId),
     observedStatuses: Object.freeze(polled.observedStatuses),
     providerIdentity: created,
+    deploymentAttempts: Object.freeze(deploymentAttempts),
     ...(priorObservation === undefined
       ? {}
       : { pagesRecoveryObservation: priorObservation }),

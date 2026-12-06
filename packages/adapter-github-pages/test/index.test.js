@@ -662,3 +662,117 @@ test('the Pages build version is the run head commit and nothing else', () => {
     /headSha/u,
   );
 });
+
+test('one failed deployment is retried with a fresh deployment of the same artifact after a 30 second pause', async () => {
+  const bound = await bind({
+    createStatuses: [['deployment_failed'], ['succeed']],
+  });
+  try {
+    const { activation, artifactDigest } = await publish(
+      bound.destination,
+      'retry-once',
+    );
+    assert.equal(activation.decision, 'activate');
+    assert.equal(bound.provider.createCalls.length, 2);
+    assert.equal(
+      bound.provider.createCalls[0].artifactId,
+      bound.provider.createCalls[1].artifactId,
+      'the same staged artifact is deployed again',
+    );
+    assert.equal(
+      bound.provider.createCalls[0].pagesBuildVersion,
+      bound.provider.createCalls[1].pagesBuildVersion,
+    );
+    assert.deepEqual(
+      activation.deploymentAttempts.map((/** @type {any} */ a) => [
+        a.try,
+        a.status,
+      ]),
+      [
+        [1, 'deployment_failed'],
+        [2, 'succeed'],
+      ],
+    );
+    assert.ok(bound.waited.includes(30));
+    assert.ok(!bound.waited.includes(60));
+    assert.equal(
+      computeArtifactDigest([
+        {
+          path: 'index.html',
+          bytes: Buffer.from('retry-once', 'utf8'),
+        },
+      ]),
+      artifactDigest,
+      'the digest the run activated is the one it staged',
+    );
+  } finally {
+    await bound.teardown();
+  }
+});
+
+test('three failed deployments end in the unchanged PAGES_DEPLOYMENT_FAILED with pauses of 30 and 60 seconds', async () => {
+  const bound = await bind({ statusSequence: ['deployment_failed'] });
+  try {
+    await assert.rejects(
+      publish(bound.destination, 'retry-thrice'),
+      /PAGES_DEPLOYMENT_FAILED.*deployment_failed after 3 tries/u,
+    );
+    assert.equal(bound.provider.createCalls.length, 3);
+    assert.deepEqual(
+      bound.waited.filter((seconds) => seconds === 30 || seconds === 60),
+      [30, 60],
+    );
+  } finally {
+    await bound.teardown();
+  }
+});
+
+test('a failed deployment that was in fact served is not deployed again', async () => {
+  const bound = await bind({
+    statusSequence: ['deployment_failed'],
+    serveOnFailure: true,
+  });
+  try {
+    const { activation } = await publish(bound.destination, 'served-anyway');
+    assert.equal(activation.decision, 'activate');
+    assert.equal(bound.provider.createCalls.length, 1);
+    assert.ok(!bound.waited.includes(30));
+  } finally {
+    await bound.teardown();
+  }
+});
+
+test('cancellation, content failure and loss are never retried', async () => {
+  for (const status of [
+    'deployment_cancelled',
+    'deployment_content_failed',
+    'deployment_lost',
+  ]) {
+    const bound = await bind({ statusSequence: [status] });
+    try {
+      await assert.rejects(
+        publish(bound.destination, `no-retry-${status}`),
+        new RegExp(`PAGES_DEPLOYMENT_FAILED.*${status}`, 'u'),
+      );
+      assert.equal(bound.provider.createCalls.length, 1, status);
+    } finally {
+      await bound.teardown();
+    }
+  }
+});
+
+test('a provider that refuses a repeated version fails clearly and is not retried again', async () => {
+  const bound = await bind({
+    statusSequence: ['deployment_failed'],
+    rejectRepeatedVersion: true,
+  });
+  try {
+    await assert.rejects(
+      publish(bound.destination, 'repeat-rejected'),
+      /PAGES_DEPLOYMENT_RETRY_REJECTED.*deployment_failed/u,
+    );
+    assert.equal(bound.provider.createCalls.length, 1);
+  } finally {
+    await bound.teardown();
+  }
+});

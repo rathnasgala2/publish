@@ -8,6 +8,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- A Pages deployment that ends `deployment_failed` is retried with a fresh
+  deployment of the same staged artifact, up to three tries in all with pauses
+  of 30 and 60 seconds, after first checking that the failed one was not in fact
+  served. Every try is returned as `deploymentAttempts`; cancellation, content
+  failure and loss are not retried, and a refused repeat fails as
+  `PAGES_DEPLOYMENT_RETRY_REJECTED`.
+
 ## [0.1.3] - 2026-10-23
 
 ### Fixed
