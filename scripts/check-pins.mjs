@@ -4,7 +4,7 @@
  * `scripts/check-workflow-pins.mjs` proves every workflow reference is
  * *some* immutable identity. This script proves something stronger and in
  * both directions: every action reference in `.github/workflows` and
- * `docs/callers` is recorded in `pins/ledger.json` at exactly that SHA, and
+ * `docs/callers` or `docs/standalone` is recorded in `pins/ledger.json` at exactly that SHA, and
  * every ledger entry is actually used by a file in this repository. A pin
  * that drifts, a pin added to a workflow without a ledger entry, and a
  * ledger entry left behind after its last use are all failures.
@@ -15,7 +15,11 @@ import path from 'node:path';
 
 import { runIfMain } from './run-if-main.mjs';
 
-const SEARCH_DIRECTORIES = ['.github/workflows', 'docs/callers'];
+const SEARCH_DIRECTORIES = [
+  '.github/workflows',
+  'docs/callers',
+  'docs/standalone',
+];
 const ACTION_REFERENCE =
   /uses:\s*([A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+)@([0-9a-f]{40})/gu;
 

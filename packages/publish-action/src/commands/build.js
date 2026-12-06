@@ -20,6 +20,7 @@ import {
 } from '../build-directory-safety.js';
 import { findingsFromError } from '../error-findings.js';
 import { buildBuildInputFromRepository } from '../normalize/repository-intake.js';
+import { standaloneFindings } from '../normalize/standalone.js';
 import { buildProvenance } from '../normalize/provenance.js';
 import { importTemplatePublicEntry } from '../template-bridge.js';
 import { resolveThemeDirectory } from '../theme-bridge.js';
@@ -68,6 +69,7 @@ function manifestWarningFindings(manifest, reported) {
  *   outputDirectory: string,
  *   workDirectory: string,
  *   includeDraftsAsUnlisted?: boolean,
+ *   standalone?: boolean,
  *   routeNormalizationProfile?: 'directory-index' | 'explicit-file'
  * }} options the build's input/output directories
  * @returns {Promise<import('../types.js').ResultEnvelope & {outputDirectory?: string, manifest?: Record<string, unknown>}>}
@@ -79,6 +81,7 @@ export async function runBuild({
   outputDirectory,
   workDirectory,
   includeDraftsAsUnlisted = false,
+  standalone = false,
   routeNormalizationProfile,
 }) {
   try {
@@ -156,6 +159,7 @@ export async function runBuild({
       provenance,
       themeDirectory,
       ...(routeNormalizationProfile ? { routeNormalizationProfile } : {}),
+      ...(standalone ? { standalone: true } : {}),
     });
 
     // Only now (after `renderPublication`'s own internal
@@ -173,6 +177,9 @@ export async function runBuild({
     // `pass-with-warnings`, e.g. `PODCAST_COVER_UNUSABLE`) travels in the
     // result envelope like an intake warning, so the workflow log shows it.
     warnings.push(...manifestWarningFindings(rendered.manifest, warnings));
+    if (standalone) {
+      warnings.push(...standaloneFindings(buildInput));
+    }
     // The two validated records the managed freeze job quotes the
     // reproducible build record from (DEC-097 section 5: the repository
     // root digest, base URL/path and render policy equal the validated

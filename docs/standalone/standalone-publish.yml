@@ -1,0 +1,28 @@
+# Copy this file to `.github/workflows/standalone-publish.yml` in your site's
+# repository. From then on every push to `main` builds your site and deploys it
+# to GitHub Pages, with no Galascribe account or service involved.
+#
+# Replace both commit SHAs below with the `rathnasgala2/publish` release you
+# want, the same 40-character value in both places. The address your site is
+# served at comes from `canonicalBase` in `gala/publication.json`.
+name: Build and deploy this site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  site:
+    # REPLACE the 40-character lowercase hexadecimal commit SHA below, and the
+    # same value in `publish_toolchain_ref`, with the release you want. The
+    # value below is a real, resolvable `rathnasgala2/publish` commit, not an
+    # all-zero sentinel.
+    uses: rathnasgala2/publish/.github/workflows/standalone-v2.yml@3a98db56ba84df80fa9435a91157da9fd1b11816
+    with:
+      publish_toolchain_ref: 3a98db56ba84df80fa9435a91157da9fd1b11816

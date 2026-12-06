@@ -73,9 +73,14 @@ async function scanScope() {
   const callerFiles = (await readdir(callerDir)).map((name) =>
     path.join(callerDir, name),
   );
+  const standaloneDir = 'docs/standalone';
+  const standaloneFiles = (await readdir(standaloneDir)).map((name) =>
+    path.join(standaloneDir, name),
+  );
   return [
     ...workflowFiles,
     ...callerFiles,
+    ...standaloneFiles,
     'pins/ledger.json',
     'scripts/check-pins.mjs',
     'scripts/workflow/build-provenance.mjs',

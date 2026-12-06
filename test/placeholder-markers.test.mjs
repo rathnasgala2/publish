@@ -99,6 +99,8 @@ test('red when reverted: an all-zero self-reference SHA fails once the repositor
   });
 
   const diagnostics = await checkSelfReferencesResolved(true);
-  assert.equal(diagnostics.length, 1);
+  // One diagnostic per self-reference: the managed caller's and the
+  // standalone caller's.
+  assert.equal(diagnostics.length, reverted.selfReferences.length);
   assert.match(diagnostics[0] ?? '', /all-zero placeholder SHA/u);
 });

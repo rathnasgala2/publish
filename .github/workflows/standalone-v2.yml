@@ -1,0 +1,128 @@
+# The standalone reusable workflow: the exit path for a person who has left
+# Galascribe. It builds the site from the caller's repository in the same
+# network-disabled sandbox the managed publish uses, then deploys the result to
+# GitHub Pages with GitHub's own token. No step contacts Galascribe: there is
+# no authorization, no report, no sharing-list fetch and no API origin.
+#
+# It has only `workflow_call`. Trigger authority stays with the person's own
+# caller (`docs/standalone/standalone-publish.yml`), which runs it on a push to
+# the default branch. Nothing here is covered by the managed workflow graph in
+# `test/workflow-graph.test.mjs`; `test/workflow-standalone.test.mjs` fixes this
+# one's shape.
+name: Gala standalone build and deploy
+
+on:
+  workflow_call:
+    inputs:
+      publish_toolchain_ref:
+        description: >-
+          The exact rathnasgala2/publish commit used by the caller's
+          reusable-workflow pin. Called workflows inherit the caller's context,
+          so its workflow commit is deliberately not used as the toolchain
+          revision.
+        required: true
+        type: string
+
+permissions: {}
+
+# One deploy at a time per repository, and a running deploy is never cancelled.
+concurrency:
+  group: gala-standalone-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Render the site in the network-disabled sandbox
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the caller's repository at the pushed commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          path: source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Check out the pinned publish toolchain
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: rathnasgala2/publish
+          ref: ${{ inputs.publish_toolchain_ref }}
+          path: publish-toolchain
+          persist-credentials: false
+
+      - name: Install the pinned Node.js distribution
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: publish-toolchain/.node-version
+          cache: npm
+          cache-dependency-path: publish-toolchain/package-lock.json
+
+      # The full tree, deliberately: the sandboxed build resolves the
+      # template and the theme packages from this toolchain's node_modules
+      # (WORKSPACE_ROOT in scripts/sandbox-build.sh), and those are dev
+      # dependencies. Scripts stay disabled; the lockfile pins every integrity.
+      - name: Install the integrity-locked publish toolchain
+        working-directory: publish-toolchain
+        run: npm ci --ignore-scripts
+
+      # The same committer instant the managed prep job derives
+      # (build-verified-inputs.mjs readCommitFacts): an RFC 3339 UTC time.
+      - name: Read the commit time the build is stamped with
+        id: epoch
+        shell: bash
+        run: |
+          set -euo pipefail
+          committed="$(git -C source show -s --format=%ct "${GITHUB_SHA}")"
+          echo "build_epoch=$(date -u -d "@${committed}" +%Y-%m-%dT%H:%M:%S.000Z)" >> "${GITHUB_OUTPUT}"
+
+      # GALA_API_ORIGIN and GALA_APP_ORIGIN are deliberately not set, and the
+      # sharing list is not fetched: --standalone builds a site that calls
+      # neither. The build's result line is kept in a file for the summary.
+      - name: Run the standalone build in the isolated sandbox
+        shell: bash
+        env:
+          GALA_BUILD_EPOCH: ${{ steps.epoch.outputs.build_epoch }}
+        run: |
+          set -euo pipefail
+          publish-toolchain/scripts/sandbox-build.sh \
+            --source "${GITHUB_WORKSPACE}/source" \
+            --output "${RUNNER_TEMP}/build-output" \
+            --toolchain "${GITHUB_WORKSPACE}/publish-toolchain" \
+            --command "node /gala/toolchain/packages/publish-action/src/bin/cli.js build --content-mode publish --standalone --repository /gala/source --output /gala/output/artifact --work /gala/output/work" \
+            --timeout-seconds 900 \
+            --memory 2g \
+            --cpus 2 \
+            | tee "${RUNNER_TEMP}/standalone-build-result.log"
+
+      - name: List what this site no longer has
+        shell: bash
+        run: |
+          set -euo pipefail
+          node publish-toolchain/scripts/workflow/standalone-summary.mjs \
+            --result "${RUNNER_TEMP}/standalone-build-result.log" \
+            >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload the site as the GitHub Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/build-output/artifact
+
+  deploy:
+    name: Deploy the site to GitHub Pages
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

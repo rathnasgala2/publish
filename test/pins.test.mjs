@@ -46,7 +46,7 @@ test('the real repository state has no pin drift', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(
     result.stdout,
-    /Verified 6 action pin\(s\), 2 image digest\(s\) and 2 binary checksum\(s\)/u,
+    /Verified 8 action pin\(s\), 2 image digest\(s\) and 2 binary checksum\(s\)/u,
   );
 });
 

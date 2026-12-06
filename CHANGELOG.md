@@ -25,6 +25,19 @@ and this project adheres to
 
 ### Added
 
+- The standalone exit path for a person who leaves Galascribe.
+  `build --standalone` passes `standalone: true` to the template's renderer
+  (needs a template that has the option; default builds are unchanged) and
+  reports one finding for each Galascribe-dependent feature the repository still
+  has on (reactions, comments, public counts, follows, newsletter signup,
+  contact form; the "made with Galascribe" footer link as an advisory). The new
+  reusable workflow `.github/workflows/standalone-v2.yml` builds in the same
+  network-disabled sandbox and deploys to GitHub Pages with only GitHub's own
+  token, contacting nothing at Galascribe, and writes those findings to the job
+  summary. `docs/standalone/standalone-publish.yml` is the caller to copy.
+  `actions/upload-pages-artifact` v5.0.0 and `actions/deploy-pages` v5.0.1 join
+  the pin ledger, and `pins:check` and `placeholder:check` now cover
+  `docs/standalone/`.
 - Intake carries an author's former display names into the build input:
   `extensions["com.galascribe.former-names"]` of the author file becomes the
   normalized author's optional `formerNames` (only strings the schema accepts as

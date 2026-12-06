@@ -5,7 +5,8 @@
  *   repositoryDirectory: string,
  *   outputDirectory: string,
  *   workDirectory: string,
- *   includeDraftsAsUnlisted: boolean
+ *   includeDraftsAsUnlisted: boolean,
+ *   standalone: boolean
  * }} the parsed, defaulted, absolute-path options
  */
 export function parseCliOptions(argv: readonly string[], cwd: string): {
@@ -13,4 +14,5 @@ export function parseCliOptions(argv: readonly string[], cwd: string): {
     outputDirectory: string;
     workDirectory: string;
     includeDraftsAsUnlisted: boolean;
+    standalone: boolean;
 };

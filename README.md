@@ -548,6 +548,32 @@ memory/CPU/process count, a deterministic environment and a hard wall-clock
 ceiling. `test/sandbox.test.mjs` proves each property by running a build that
 attempts the violation and asserting it fails.
 
+### The standalone exit path
+
+A person who leaves Galascribe copies `docs/standalone/standalone-publish.yml`
+to `.github/workflows/standalone-publish.yml`. Every push to `main` then runs
+`.github/workflows/standalone-v2.yml`: it checks out the repository and this
+toolchain at the pinned commit, installs the toolchain, builds the site in the
+same network-disabled sandbox with `build --content-mode publish --standalone`,
+and deploys the artifact to GitHub Pages with GitHub's own token. No step
+contacts Galascribe: there is no authorization, no report, no sharing-list fetch
+and no API origin.
+
+`build --standalone` (a flag without a value; refused together with
+`--content-mode candidate` as `STANDALONE_CONTENT_MODE_INVALID`) passes
+`standalone: true` to the template's `renderPublication`, which switches off
+every reader feature that needs Galascribe. Without the flag the renderer's
+options are unchanged. The result's `findings` then carry one finding for each
+such feature the repository still has turned on: `STANDALONE_REACTIONS_OFF`,
+`STANDALONE_COMMENTS_OFF`, `STANDALONE_PUBLIC_COUNTS_OFF`,
+`STANDALONE_FOLLOWS_OFF`, `STANDALONE_NEWSLETTER_OFF` and
+`STANDALONE_CONTACT_FORM_OFF` (all `WARNING`), and `STANDALONE_MADE_WITH_LINK`
+(`ADVISORY`) while the footer link is on. The workflow keeps the sandbox's
+stdout in a file and `scripts/workflow/standalone-summary.mjs` writes those
+findings to the job's step summary. `test/workflow-standalone.test.mjs` fixes
+the workflow's and the caller's shape; the caller's pins sit in
+`pins/ledger.json` like the managed caller's.
+
 `pins/ledger.json` records every action SHA, container-image digest, binary
 checksum and package pin this repository depends on, and `npm run pins:check`
 proves the ledger and the files agree **in both directions** — a workflow pin

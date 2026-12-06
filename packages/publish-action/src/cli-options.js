@@ -8,6 +8,9 @@
 
 import path from 'node:path';
 
+/** Flags that take no value (every other `--flag` takes the next token). */
+const BOOLEAN_FLAGS = Object.freeze(['standalone']);
+
 /**
  * @param {readonly string[]} argv arguments after the subcommand name
  * @param {string} cwd the process working directory
@@ -15,16 +18,23 @@ import path from 'node:path';
  *   repositoryDirectory: string,
  *   outputDirectory: string,
  *   workDirectory: string,
- *   includeDraftsAsUnlisted: boolean
+ *   includeDraftsAsUnlisted: boolean,
+ *   standalone: boolean
  * }} the parsed, defaulted, absolute-path options
  */
 export function parseCliOptions(argv, cwd) {
   /** @type {Record<string, string>} */
   const flags = {};
+  let standalone = false;
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
     if (token !== undefined && token.startsWith('--')) {
       const key = token.slice(2);
+      if (BOOLEAN_FLAGS.includes(key)) {
+        // A boolean flag takes no value: the next token is its own flag.
+        standalone = true;
+        continue;
+      }
       const value = argv[index + 1];
       if (value !== undefined) {
         flags[key] = value;
@@ -47,10 +57,16 @@ export function parseCliOptions(argv, cwd) {
       `CONTENT_MODE_INVALID: expected "candidate" or "publish", got ${JSON.stringify(contentMode)}`,
     );
   }
+  if (standalone && contentMode === 'candidate') {
+    throw new TypeError(
+      'STANDALONE_CONTENT_MODE_INVALID: --standalone builds the published site only and cannot be combined with --content-mode candidate',
+    );
+  }
   return {
     repositoryDirectory,
     outputDirectory,
     workDirectory,
     includeDraftsAsUnlisted: contentMode === 'candidate',
+    standalone,
   };
 }
