@@ -570,6 +570,11 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
     publication.listing = { pageSize: 2 };
     publication.aiRights = { search: 'allow', training: 'block' };
     await write(publicationPath, JSON.stringify(publication, null, 2));
+    // A renamed author: the server records the earlier display name here.
+    const authorPath = path.join(repository, 'gala/authors/jane-doe.json');
+    const author = JSON.parse(await readFile(authorPath, 'utf8'));
+    author.extensions = { 'com.galascribe.former-names': ['Janet Doe'] };
+    await write(authorPath, JSON.stringify(author, null, 2));
     const post = (
       /** @type {string} */ idTail,
       /** @type {string} */ slug,
@@ -697,6 +702,10 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
     );
     assert.match(await read('assets/gala-site-icon-v1.svg'), /^<svg /u);
     assert.match(home, /<time [^>]*data-gala-date/u);
+    // Template 4.26.0: the renamed author's old address is a redirect to the
+    // current author page (intake handed over `formerNames`).
+    assert.deepEqual(buildInput.authors[0].formerNames, ['Janet Doe']);
+    assert.match(await read('authors/janet-doe/index.html'), /jane-doe/u);
     // Template 4.25.1: the scroll reveal never fades content (contrast below the fold).
     assert.doesNotMatch(
       await read('assets/gala-base-v1.css'),

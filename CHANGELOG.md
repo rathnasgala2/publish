@@ -42,6 +42,12 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.26.0 and schemas 3.61.0 (exact pins): a renamed author's
+  former addresses redirect to the current author page, each section heading of
+  a page carries a small `#` link, the header buttons reach 44px on a touch
+  screen, and six translations of the section link label are corrected. The
+  end-to-end build asserts that a renamed author's old address is emitted as a
+  redirect.
 - Serve template 4.25.1 (exact pin in the root devDependencies): the scroll
   reveal no longer fades content that waits below the fold (Lighthouse's
   colour-contrast check failed every published site on it), and the pager's

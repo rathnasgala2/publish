@@ -65,6 +65,8 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.26.0 (exact pin) and schemas 3.61.0 (exact pin). The peer
+  range stays `^4.1.0`.
 - Serve template 4.25.1 (exact pin; the scroll reveal moves content into place
   without fading it, so text below the fold keeps its contrast). Schemas stay
   3.58.0. The peer range stays `^4.1.0`.

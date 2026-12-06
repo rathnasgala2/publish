@@ -326,6 +326,42 @@ test(
         const publication = JSON.parse(readFileSync(file, 'utf8'));
         delete publication.sharing;
         writeFileSync(file, JSON.stringify(publication));
+        // An article of its own, so no particular post has to exist in the source.
+        const authorsDirectory = path.join(repository, 'gala/authors');
+        const authorFile = readdirSync(authorsDirectory)
+          .filter((name) => name.endsWith('.json'))
+          .sort()[0];
+        assert.ok(authorFile, 'the source must declare an author');
+        const author = JSON.parse(
+          readFileSync(path.join(authorsDirectory, authorFile), 'utf8'),
+        );
+        writeFileSync(
+          path.join(repository, 'content/share-article.md'),
+          [
+            '---',
+            'schemaId: urn:gala:schema:content-frontmatter:2.0.0',
+            "schemaVersion: '2.0.0'",
+            'id: 01912345-6789-7abc-89ab-0123456789f2',
+            'kind: article',
+            'title: Share article',
+            'language: en-US',
+            'authors:',
+            `  - ${author.id}`,
+            'tags: []',
+            'status: published',
+            "createdAt: '2026-09-15T00:00:00.000Z'",
+            "publishedAt: '2026-09-15T00:00:00.000Z'",
+            'slug: share-article',
+            'redirects: []',
+            'extensions: {}',
+            '---',
+            '',
+            '# Share article',
+            '',
+            'Body.',
+            '',
+          ].join('\n'),
+        );
       },
       ({ output }) => {
         const buildInput = JSON.parse(
@@ -340,7 +376,7 @@ test(
           'Galascribe',
         );
         const page = readFileSync(
-          path.join(output, 'artifact/hello-world/index.html'),
+          path.join(output, 'artifact/share-article/index.html'),
           'utf8',
         );
         assert.match(page, /class="g-share"/u);
