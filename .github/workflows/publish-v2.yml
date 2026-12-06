@@ -248,6 +248,21 @@ jobs:
             --expected-digest "${EXPECTED_DIGEST}" \
             --out "${RUNNER_TEMP}/build-input"
 
+      # The sandbox has no network, so the platform's public sharing list is
+      # fetched here, in the networked part of this job, and handed to the
+      # sandbox as a read-only file. A failed fetch writes nothing and does
+      # not fail the job: the build then keeps the site's own share targets,
+      # or copy-link, and says in its warning that the list was not fetched.
+      - name: Fetch the platform sharing list for the sandbox
+        shell: bash
+        env:
+          GALA_API_ORIGIN: ${{ inputs.gala_api_origin }}
+        run: |
+          set -euo pipefail
+          node publish-toolchain/scripts/workflow/fetch-sharing-list.mjs \
+            --api-origin "${GALA_API_ORIGIN}" \
+            --out-dir "${RUNNER_TEMP}/sharing"
+
       - name: Run the Galascribe build in the isolated sandbox
         shell: bash
         env:
@@ -263,6 +278,7 @@ jobs:
             --source "${RUNNER_TEMP}/build-input/source" \
             --output "${RUNNER_TEMP}/build-output" \
             --toolchain "${GITHUB_WORKSPACE}/publish-toolchain" \
+            --sharing-dir "${RUNNER_TEMP}/sharing" \
             --command "node /gala/toolchain/packages/publish-action/src/bin/cli.js build --content-mode ${REF_KIND} --repository /gala/source --output /gala/output/artifact --work /gala/output/work" \
             --timeout-seconds 900 \
             --memory 2g \

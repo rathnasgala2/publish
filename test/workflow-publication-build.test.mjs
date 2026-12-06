@@ -144,6 +144,13 @@ function publishContent(repository) {
   }
 }
 
+/** The platform's public sharing document, as the networked step hands it over. */
+const PLATFORM_SHARING = {
+  networks: ['copy-link', 'x', 'bluesky', 'reddit', 'email'],
+  defaults: ['copy-link', 'x', 'bluesky', 'reddit'],
+  reddit: { community: 'Galascribe' },
+};
+
 function managedBuildCommand() {
   const workflow = YAML.parse(
     readFileSync(path.join(ROOT, '.github/workflows/publish-v2.yml'), 'utf8'),
@@ -225,6 +232,15 @@ function buildPublication(customize, check) {
       decoded,
     ]);
 
+    // The platform sharing list is handed over the way the workflow's
+    // networked step does it; the sandbox has no network of its own.
+    const sharingDirectory = path.join(temporaryRoot, 'sharing');
+    mkdirSync(sharingDirectory);
+    writeFileSync(
+      path.join(sharingDirectory, 'sharing.json'),
+      JSON.stringify(PLATFORM_SHARING),
+    );
+
     run(
       'scripts/sandbox-build.sh',
       [
@@ -234,6 +250,8 @@ function buildPublication(customize, check) {
         output,
         '--toolchain',
         ROOT,
+        '--sharing-dir',
+        sharingDirectory,
         '--command',
         managedBuildCommand(),
         '--timeout-seconds',
@@ -293,6 +311,43 @@ test(
           ? 'about/index.html'
           : 'hello-world/index.html';
         assert.ok(existsSync(path.join(output, 'artifact', expectedArticle)));
+      },
+    );
+  },
+);
+
+test(
+  'a site without its own share targets gets the platform list in a network-less production build',
+  { skip: SKIP },
+  () => {
+    buildPublication(
+      (repository) => {
+        const file = path.join(repository, 'gala/publication.json');
+        const publication = JSON.parse(readFileSync(file, 'utf8'));
+        delete publication.sharing;
+        writeFileSync(file, JSON.stringify(publication));
+      },
+      ({ output }) => {
+        const buildInput = JSON.parse(
+          readFileSync(path.join(output, 'work/build-input.json'), 'utf8'),
+        );
+        assert.deepEqual(
+          buildInput.publication.sharing.targets,
+          PLATFORM_SHARING.defaults,
+        );
+        assert.equal(
+          buildInput.publication.sharing.reddit.community,
+          'Galascribe',
+        );
+        const page = readFileSync(
+          path.join(output, 'artifact/hello-world/index.html'),
+          'utf8',
+        );
+        assert.match(page, /class="g-share"/u);
+        for (const target of ['x', 'bluesky', 'reddit']) {
+          assert.match(page, new RegExp(`data-share="${target}"`, 'u'));
+        }
+        assert.match(page, /reddit\.com\/r\/Galascribe\/submit/u);
       },
     );
   },

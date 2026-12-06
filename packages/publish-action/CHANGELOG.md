@@ -8,6 +8,21 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- The platform sharing list reaches the managed build. It was fetched inside the
+  `--network none` sandbox, where it always timed out, so every published site
+  showed only "copy link" and logged `SHARING_DEFAULTS_UNAVAILABLE`. A new step
+  of the build job (`scripts/workflow/fetch-sharing-list.mjs`) now fetches it
+  before the sandbox, with the same timeout, two tries, JSON-only, 64 KiB cap
+  and shape check, and `scripts/sandbox-build.sh --sharing-dir` mounts the file
+  read-only (`GALA_SHARING_LIST_FILE`); `resolveSharing` then reads only that
+  file. A failed fetch writes nothing, the build keeps the site's own targets or
+  copy-link, and the warning says the list was not fetched before the build.
+  Without the variable (local stack, `preview`, tests) the direct fetch is
+  unchanged. Sites pick this up by pinning the new toolchain commit in their
+  caller workflow.
+
 ### Added
 
 - Intake carries `publication.json`'s `listen.podcast` into the build input as

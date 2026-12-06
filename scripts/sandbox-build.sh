@@ -32,6 +32,7 @@ COMMAND="npm run build"
 TIMEOUT_SECONDS=900
 MEMORY="2g"
 CPUS="2"
+SHARING_DIR=""
 PIDS_LIMIT="256"
 
 usage() {
@@ -47,6 +48,8 @@ usage: sandbox-build.sh --source DIR --output DIR [options]
   --memory SIZE            memory ceiling (default: 2g)
   --cpus N                 CPU ceiling (default: 2)
   --pids-limit N           process ceiling (default: 256)
+  --sharing-dir DIR        directory holding the platform sharing list file
+                           (sharing.json, possibly absent); mounted read-only
 USAGE
   exit 2
 }
@@ -62,6 +65,7 @@ while [ "$#" -gt 0 ]; do
     --memory) MEMORY="${2:?}"; shift 2 ;;
     --cpus) CPUS="${2:?}"; shift 2 ;;
     --pids-limit) PIDS_LIMIT="${2:?}"; shift 2 ;;
+    --sharing-dir) SHARING_DIR="${2:?}"; shift 2 ;;
     -h|--help) usage ;;
     *) echo "SANDBOX_ARGUMENT_UNKNOWN: $1" >&2; usage ;;
   esac
@@ -130,6 +134,19 @@ if [ "${OUTPUT_ABS}" = "${SOURCE_ABS}" ]; then
   exit 1
 fi
 
+# The platform sharing list is fetched by a networked step before this one
+# and handed over as data: the directory is mounted read-only and the build is
+# told where to read it, so it never needs the network for it.
+SHARING_DOCKER_ARGS=()
+if [ -n "${SHARING_DIR}" ]; then
+  [ -d "${SHARING_DIR}" ] || { echo "SANDBOX_SHARING_DIR_NOT_A_DIRECTORY: ${SHARING_DIR}" >&2; exit 1; }
+  SHARING_ABS="$(cd "${SHARING_DIR}" && pwd)"
+  SHARING_DOCKER_ARGS=(
+    --env GALA_SHARING_LIST_FILE=/gala/sharing/sharing.json
+    --volume "${SHARING_ABS}:/gala/sharing:ro"
+  )
+fi
+
 # The container always runs as the fixed unprivileged uid:gid 65534:65534
 # (see --user below), never as whatever uid invoked this script. On a
 # rootful Linux Docker daemon (e.g. GitHub's ubuntu-24.04 runners) a bind
@@ -177,6 +194,7 @@ docker run \
   --volume "${SOURCE_ABS}:/gala/source:ro" \
   --volume "${OUTPUT_ABS}:/gala/output:rw" \
   ${TOOLCHAIN_DOCKER_ARGS[@]+"${TOOLCHAIN_DOCKER_ARGS[@]}"} \
+  ${SHARING_DOCKER_ARGS[@]+"${SHARING_DOCKER_ARGS[@]}"} \
   --workdir /gala/source \
   --entrypoint /bin/sh \
   "${IMAGE}" \

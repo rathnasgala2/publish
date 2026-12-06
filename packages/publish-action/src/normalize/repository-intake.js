@@ -259,7 +259,7 @@ import {
   resolveMediaReferences,
 } from './content-media.js';
 import { evaluateEditions } from './content-editions.js';
-import { resolveSharing } from './sharing.js';
+import { resolveSharing, SHARING_FILE_ENV } from './sharing.js';
 
 const SCHEMA = Object.freeze({
   repository: 'urn:gala:schema:repository:2.0.0',
@@ -1618,6 +1618,7 @@ export async function buildBuildInputFromRepository({
     siteTargets: publicationDoc.document.sharing?.targets,
     warnings,
     fetchImpl,
+    sharingFile: env[SHARING_FILE_ENV],
   });
   const analytics = await readAnalyticsModule(
     repositoryDirectory,
