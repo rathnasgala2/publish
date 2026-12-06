@@ -1345,3 +1345,68 @@ test('a retried github-pages deployment is one activation attempt carrying every
     await provider.stop();
   }
 });
+
+test('a github-pages run whose three deployments fail journals every try in the failure evidence', async () => {
+  const provider = await startFakePagesProvider({
+    repository: 'kernel-run-retry-fail',
+    statusSequence: ['deployment_failed'],
+  });
+  try {
+    const destination = {
+      owner: provider.owner,
+      repository: provider.repository,
+      repositoryId: '9102',
+      repositoryOwnerId: '99001',
+      apiOrigin: provider.apiOrigin,
+      publicBaseUrl: provider.publicBaseUrl,
+      token: provider.token,
+      publishCarrier: provider.publishCarrier,
+      headSha: '1c14dcdff9501ef74b8b7a5897fba69c586fa76a',
+      fetch: provider.fetch,
+      /**
+       * @returns {Promise<void>} resolves immediately
+       */
+      sleep: () => Promise.resolve(),
+    };
+    const envelope = envelopeFor('@rathnasgala2/adapter-github-pages');
+    const intent = intentFor({
+      adapterId: 'github-pages',
+      artifactDigest: pages.computeArtifactDigest(envelope.files),
+      baseUrl: `${provider.publicBaseUrl}/`,
+      seed: 'pages-retry-fail',
+      envelope,
+      providerBinding: {
+        owner: provider.owner,
+        repository: provider.repository,
+      },
+    });
+    const outcome = await runKernelDeployment({
+      adapterModule: { ...pages },
+      destination,
+      destinationIdentity: intent.destination,
+      intent,
+      files: envelope.files,
+      activateExtras: oidcFor(destination),
+    });
+    const id = provider.createCalls[0].pagesBuildVersion;
+    const activation = outcome.journal.attempts.find(
+      (attempt) => attempt.stage === 'activation',
+    );
+    assert.equal(activation?.outcome, 'unknown');
+    assert.equal(
+      activation?.evidenceDigest,
+      taggedDigest(
+        canonicalJson({
+          failureName: 'PagesAdapterError',
+          deploymentAttempts: [1, 2, 3].map((n) => ({
+            try: n,
+            status: 'deployment_failed',
+            deploymentId: id,
+          })),
+        }),
+      ),
+    );
+  } finally {
+    await provider.stop();
+  }
+});

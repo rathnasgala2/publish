@@ -38,7 +38,7 @@ let sequence = 0;
 /**
  * Start one fake provider and build the destination bound to it.
  *
- * @param {{statusSequence?: readonly string[]}} [options] provider options
+ * @param {{statusSequence?: readonly string[], createStatuses?: readonly (readonly string[])[], serveOnFailure?: boolean, rejectRepeatedVersion?: boolean, staleReadsAfterRecreate?: number}} [options] provider options
  * @returns {Promise<{provider: any, destination: any, waited: number[], teardown: () => Promise<void>}>}
  *   the bound fixture
  */
@@ -772,6 +772,79 @@ test('a provider that refuses a repeated version fails clearly and is not retrie
       /PAGES_DEPLOYMENT_RETRY_REJECTED.*deployment_failed/u,
     );
     assert.equal(bound.provider.createCalls.length, 1);
+  } finally {
+    await bound.teardown();
+  }
+});
+
+test('a retry does not take the previous failed deployment status that is still readable under the same id', async () => {
+  const bound = await bind({
+    createStatuses: [['deployment_failed'], ['succeed']],
+    staleReadsAfterRecreate: 2,
+  });
+  try {
+    const { activation } = await publish(bound.destination, 'stale-read');
+    assert.equal(activation.decision, 'activate');
+    assert.equal(bound.provider.createCalls.length, 2);
+    assert.deepEqual(
+      activation.deploymentAttempts.map((/** @type {any} */ a) => a.status),
+      ['deployment_failed', 'succeed'],
+    );
+    assert.deepEqual(
+      bound.waited.filter((seconds) => seconds === 5 || seconds === 8),
+      [5, 8],
+      'the stale failures were re-read on the poll schedule',
+    );
+  } finally {
+    await bound.teardown();
+  }
+});
+
+test('the whole activation shares one deadline: a retry that would not fit is not started', async () => {
+  const bound = await bind({ statusSequence: ['deployment_failed'] });
+  let clockMs = 0;
+  bound.destination.now = () => clockMs;
+  const original = bound.destination.sleep;
+  bound.destination.sleep = (/** @type {number} */ seconds) => {
+    clockMs += seconds * 1000;
+    return original(seconds);
+  };
+  try {
+    // The first try is slow: the clock jumps to 2150 s of the 2400 s deadline.
+    clockMs = 0;
+    const slow = bound.provider.fetch;
+    let seenFirstStatus = false;
+    bound.destination.fetch = async (/** @type {any} */ ...args) => {
+      const response = await slow(...args);
+      if (!seenFirstStatus && String(args[0]).includes('/pages/deployments/')) {
+        seenFirstStatus = true;
+        clockMs += 2150_000;
+      }
+      return response;
+    };
+    await assert.rejects(
+      publish(bound.destination, 'deadline'),
+      /PAGES_DEPLOYMENT_FAILED/u,
+    );
+    assert.equal(
+      bound.provider.createCalls.length,
+      1,
+      'less than 300 s remained after the pause, so no second deployment',
+    );
+  } finally {
+    await bound.teardown();
+  }
+});
+
+test('the failure carries every try', async () => {
+  const bound = await bind({ statusSequence: ['deployment_failed'] });
+  try {
+    await assert.rejects(
+      publish(bound.destination, 'all-fail'),
+      (/** @type {any} */ failure) =>
+        failure.code === 'PAGES_DEPLOYMENT_FAILED' &&
+        failure.deploymentAttempts.length === 3,
+    );
   } finally {
     await bound.teardown();
   }

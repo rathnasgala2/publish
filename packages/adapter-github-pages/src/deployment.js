@@ -259,8 +259,10 @@ export async function createDeployment(context, input) {
  * @param {{
  *   sleep?: (seconds: number) => Promise<void>,
  *   budgetSeconds?: number,
+ *   staleFailureGraceSeconds?: number,
  *   stage?: string
- * }} options polling controls; `sleep` is injectable so a test proves the
+ * }} options polling controls; `staleFailureGraceSeconds` re-reads a terminal
+ *   failure seen sooner than that after the first read instead of taking it; `sleep` is injectable so a test proves the
  *   schedule without spending it in wall-clock time
  * @returns {Promise<{
  *   status: string,
@@ -300,10 +302,16 @@ export async function pollDeployment(context, pagesDeploymentId, options) {
     if (status === SUCCESS_STATUS) {
       return { status, succeeded: true, observedStatuses, waitedSeconds };
     }
-    if (TERMINAL_FAILURE_STATUSES.includes(status)) {
+    if (
+      TERMINAL_FAILURE_STATUSES.includes(status) &&
+      spent >= (options.staleFailureGraceSeconds ?? 0)
+    ) {
       return { status, succeeded: false, observedStatuses, waitedSeconds };
     }
-    if (!TEMPORARY_STATUSES.includes(status)) {
+    if (
+      !TEMPORARY_STATUSES.includes(status) &&
+      !TERMINAL_FAILURE_STATUSES.includes(status)
+    ) {
       throw new PagesAdapterError(
         `PAGES_DEPLOYMENT_STATUS_UNPARTITIONED`,
         `${JSON.stringify(status)} is neither temporary nor terminal`,

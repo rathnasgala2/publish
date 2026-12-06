@@ -55,11 +55,14 @@ const API_ORIGIN = 'https://api.github.com';
  *   statusSequence?: readonly string[],
  *   createStatuses?: readonly (readonly string[])[],
  *   serveOnFailure?: boolean,
- *   rejectRepeatedVersion?: boolean
+ *   rejectRepeatedVersion?: boolean,
+ *   staleReadsAfterRecreate?: number
  * }} [options] optional overrides; `createStatuses[n]` is the status series of
  *   the n-th create call (later creates use `statusSequence`), `serveOnFailure`
  *   materializes the artifact when a series reports `deployment_failed`,
- *   `rejectRepeatedVersion` answers 422 to a second create of one version; `statusSequence` is the exact status
+ *   `rejectRepeatedVersion` answers 422 to a second create of one version,
+ *   `staleReadsAfterRecreate` makes the first n status reads after a re-create
+ *   of one version still return the previous deployment's last status; `statusSequence` is the exact status
  *   series the deployment status endpoint returns, one per poll
  * @returns {Promise<FakePagesProvider>} the started provider
  */
@@ -79,7 +82,7 @@ export async function startFakePagesProvider(options = {}) {
   const artifacts = new Map();
   /** @type {Map<string, Buffer>} */
   const served = new Map();
-  /** @type {Map<string, {statusIndex: number, artifactId: string, statuses?: readonly string[]}>} */
+  /** @type {Map<string, {statusIndex: number, artifactId: string, statuses?: readonly string[], stale?: {status: string, remaining: number}}>} */
   const deployments = new Map();
   /** @type {string[]} */
   const cancelled = [];
@@ -195,9 +198,19 @@ export async function startFakePagesProvider(options = {}) {
       // A re-deploy of the same commit answers the same id and starts a
       // fresh deployment, as GitHub does (the id is the commit SHA).
       const own = options.createStatuses?.[createIndex];
+      const previous = deployments.get(id);
+      let stale;
+      if (previous !== undefined && options.staleReadsAfterRecreate) {
+        const old = previous.statuses ?? statusSequence;
+        stale = {
+          status: String(old[Math.min(previous.statusIndex, old.length) - 1]),
+          remaining: options.staleReadsAfterRecreate,
+        };
+      }
       deployments.set(id, {
         statusIndex: 0,
         artifactId,
+        ...(stale === undefined ? {} : { stale }),
         ...(own === undefined ? {} : { statuses: own }),
       });
       json(response, 200, {
@@ -229,6 +242,11 @@ export async function startFakePagesProvider(options = {}) {
       const deployment = deployments.get(id);
       if (deployment === undefined) {
         json(response, 404, { message: 'Not Found' });
+        return;
+      }
+      if (deployment.stale !== undefined && deployment.stale.remaining > 0) {
+        deployment.stale.remaining -= 1;
+        json(response, 200, { status: deployment.stale.status });
         return;
       }
       const series = deployment.statuses ?? statusSequence;

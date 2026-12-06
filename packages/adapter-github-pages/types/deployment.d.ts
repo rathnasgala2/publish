@@ -81,8 +81,10 @@ export function createDeployment(context: import("./rest.js").RestContext, input
  * @param {{
  *   sleep?: (seconds: number) => Promise<void>,
  *   budgetSeconds?: number,
+ *   staleFailureGraceSeconds?: number,
  *   stage?: string
- * }} options polling controls; `sleep` is injectable so a test proves the
+ * }} options polling controls; `staleFailureGraceSeconds` re-reads a terminal
+ *   failure seen sooner than that after the first read instead of taking it; `sleep` is injectable so a test proves the
  *   schedule without spending it in wall-clock time
  * @returns {Promise<{
  *   status: string,
@@ -94,6 +96,7 @@ export function createDeployment(context: import("./rest.js").RestContext, input
 export function pollDeployment(context: import("./rest.js").RestContext, pagesDeploymentId: string, options: {
     sleep?: (seconds: number) => Promise<void>;
     budgetSeconds?: number;
+    staleFailureGraceSeconds?: number;
     stage?: string;
 }): Promise<{
     status: string;

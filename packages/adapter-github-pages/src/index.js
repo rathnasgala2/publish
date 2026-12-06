@@ -40,6 +40,7 @@ import {
   GENERATION_MARKER_PATH,
   MAXIMUM_PAGES_CARRIER_BYTES,
   NORMAL_MODE,
+  POLL_BUDGET_SECONDS,
   RECOVERY_MODE,
 } from './constants.js';
 import {
@@ -627,6 +628,23 @@ const RETRYABLE_STATUS = 'deployment_failed';
 const DEPLOYMENT_MAX_TRIES = 3;
 /** Seconds to pause before the second and the third deployment. */
 const DEPLOYMENT_RETRY_PAUSES_SECONDS = Object.freeze([30, 60]);
+/**
+ * One deadline for every try together, measured from the start of the
+ * activation: the first try keeps the whole poll budget as before, a retry
+ * gets what is left, and the job's 60 minutes keep a 20 minute margin.
+ */
+const ACTIVATION_DEADLINE_SECONDS = 2400;
+/** A retry is not started with less than this left of the deadline. */
+const MIN_RETRY_SECONDS = 300;
+/**
+ * The poll is keyed on the build version, which GitHub documents as an
+ * accepted `{pages_deployment_id}` ("You can also give the commit SHA of the
+ * deployment") and which a re-create answers with the same id, so a read right
+ * after a retry's create can still show the previous deployment's terminal
+ * failure. A failure seen within this many seconds of a retry's create is
+ * therefore re-read, never taken.
+ */
+const RETRY_STALE_FAILURE_GRACE_SECONDS = 13;
 
 /**
  * @param {number} seconds seconds to wait
@@ -823,6 +841,8 @@ export async function activate(input) {
   });
 
   state.inFlight.set(input.generationId, pagesBuildVersion);
+  const clock = input.destination.now ?? Date.now;
+  const activationStartedMs = clock();
   /** @type {{try: number, status: string, deploymentId: string}[]} */
   const deploymentAttempts = [];
   /** @type {Awaited<ReturnType<typeof createDeployment>> | undefined} */
@@ -848,10 +868,18 @@ export async function activate(input) {
         `try ${attemptNumber} of ${DEPLOYMENT_MAX_TRIES}: the provider refused a fresh deployment for ${pagesBuildVersion} after ${deploymentAttempts.map((entry) => entry.status).join(', ')}: ${failure instanceof Error ? failure.message : String(failure)}`,
       );
     }
+    const remainingSeconds =
+      ACTIVATION_DEADLINE_SECONDS - (clock() - activationStartedMs) / 1000;
     polled = await pollDeployment(context, pagesBuildVersion, {
       ...(input.destination.sleep === undefined
         ? {}
         : { sleep: input.destination.sleep }),
+      ...(attemptNumber === 1
+        ? {}
+        : {
+            budgetSeconds: Math.min(POLL_BUDGET_SECONDS, remainingSeconds),
+            staleFailureGraceSeconds: RETRY_STALE_FAILURE_GRACE_SECONDS,
+          }),
     });
     deploymentAttempts.push({
       try: attemptNumber,
@@ -874,17 +902,24 @@ export async function activate(input) {
       polled = { ...polled, succeeded: true };
       break;
     }
-    await (input.destination.sleep ?? retrySleep)(
-      DEPLOYMENT_RETRY_PAUSES_SECONDS[attemptNumber - 1],
-    );
+    const pause = DEPLOYMENT_RETRY_PAUSES_SECONDS[attemptNumber - 1] ?? 60;
+    const leftSeconds =
+      ACTIVATION_DEADLINE_SECONDS - (clock() - activationStartedMs) / 1000;
+    if (leftSeconds - pause < MIN_RETRY_SECONDS) {
+      break;
+    }
+    await (input.destination.sleep ?? retrySleep)(pause);
   }
   state.inFlight.delete(input.generationId);
 
   if (!polled.succeeded) {
-    throw new PagesAdapterError(
+    const failed = new PagesAdapterError(
       `PAGES_DEPLOYMENT_FAILED`,
       `deployment ${pagesBuildVersion} reached terminal status ${polled.status}${deploymentAttempts.length > 1 ? ` after ${deploymentAttempts.length} tries` : ''}`,
     );
+    // The journal's failure evidence reads this: every try, not just the last.
+    /** @type {any} */ (failed).deploymentAttempts = deploymentAttempts;
+    throw failed;
   }
 
   state.activations.set(input.generationId, {

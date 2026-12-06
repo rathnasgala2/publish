@@ -376,7 +376,15 @@ export async function runKernelDeployment(run) {
         retryable: false,
         failureCode: 'OUTCOME_UNKNOWN_RECONCILING',
         input: { generationId },
-        evidence: { failureName: nameOf(failure) },
+        evidence: {
+          failureName: nameOf(failure),
+          ...(Array.isArray(/** @type {any} */ (failure)?.deploymentAttempts)
+            ? {
+                deploymentAttempts: /** @type {any} */ (failure)
+                  .deploymentAttempts,
+              }
+            : {}),
+        },
         // The API's `operation_attempt_lifecycle_ck` requires a result digest
         // on every terminal (`succeeded`/`failed`/`unknown`) attempt, `unknown`
         // included: the honest result here is that nothing was confirmed, not
