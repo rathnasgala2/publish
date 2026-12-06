@@ -30,14 +30,18 @@ and this project adheres to
   (needs a template that has the option; default builds are unchanged) and
   reports one finding for each Galascribe-dependent feature the repository still
   has on (reactions, comments, public counts, follows, newsletter signup,
-  contact form; the "made with Galascribe" footer link as an advisory). The new
+  contact form, the removed "made with Galascribe" footer link, poll voting). It
+  fails closed: a template without `STANDALONE_RENDER_SUPPORTED` is refused
+  (`STANDALONE_TEMPLATE_UNSUPPORTED`), and so is an output that still holds a
+  reader script or `data-api-origin=` (`STANDALONE_OUTPUT_NOT_CLEAN`). The new
   reusable workflow `.github/workflows/standalone-v2.yml` builds in the same
   network-disabled sandbox and deploys to GitHub Pages with only GitHub's own
   token, contacting nothing at Galascribe, and writes those findings to the job
-  summary. `docs/standalone/standalone-publish.yml` is the caller to copy.
-  `actions/upload-pages-artifact` v5.0.0 and `actions/deploy-pages` v5.0.1 join
-  the pin ledger, and `pins:check` and `placeholder:check` now cover
-  `docs/standalone/`.
+  summary, stamping the build with the run's UTC time. The caller to copy,
+  `docs/standalone/standalone-publish.yml`, also rebuilds daily so a post dated
+  for the future goes live on its day. `actions/upload-pages-artifact` v5.0.0
+  and `actions/deploy-pages` v5.0.1 join the pin ledger, and `pins:check` and
+  `placeholder:check` now cover `docs/standalone/`.
 - Intake carries an author's former display names into the build input:
   `extensions["com.galascribe.former-names"]` of the author file becomes the
   normalized author's optional `formerNames` (only strings the schema accepts as

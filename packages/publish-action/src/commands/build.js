@@ -20,9 +20,17 @@ import {
 } from '../build-directory-safety.js';
 import { findingsFromError } from '../error-findings.js';
 import { buildBuildInputFromRepository } from '../normalize/repository-intake.js';
-import { standaloneFindings } from '../normalize/standalone.js';
+import {
+  assertStandaloneOutputClean,
+  assertStandaloneTemplate,
+  countPollDocuments,
+  standaloneFindings,
+} from '../normalize/standalone.js';
 import { buildProvenance } from '../normalize/provenance.js';
-import { importTemplatePublicEntry } from '../template-bridge.js';
+import {
+  importTemplatePublicEntry,
+  templateSupportsStandalone,
+} from '../template-bridge.js';
 import { resolveThemeDirectory } from '../theme-bridge.js';
 import { buildResultEnvelope, classifyFindings } from '../result.js';
 import { readManifestFileBytes } from '../artifact-files.js';
@@ -103,10 +111,16 @@ export async function runBuild({
       repositoryDirectory,
       theme: packages.theme,
     });
+    const templateEntry = await importTemplatePublicEntry();
     const { renderPublication } =
       /** @type {{renderPublication: (buildInput: unknown, options: unknown) => Promise<{outputDirectory: string, manifest: Record<string, unknown>}>}} */ (
-        await importTemplatePublicEntry()
+        templateEntry
       );
+    if (standalone) {
+      // Fail closed before anything is rendered or removed: an older template
+      // would ignore the option and build the full Galascribe-featured site.
+      assertStandaloneTemplate(templateSupportsStandalone(templateEntry));
+    }
 
     // This module's own contract (this file's header comment) is "writes
     // only into an explicit clean output and work directory" — enforce it
@@ -162,6 +176,10 @@ export async function runBuild({
       ...(standalone ? { standalone: true } : {}),
     });
 
+    if (standalone) {
+      await assertStandaloneOutputClean(rendered.outputDirectory);
+    }
+
     // Only now (after `renderPublication`'s own internal
     // `outputDirectory` re-scan has already happened) is it safe to write
     // the output marker -- writing it any earlier would have made this
@@ -178,7 +196,12 @@ export async function runBuild({
     // result envelope like an intake warning, so the workflow log shows it.
     warnings.push(...manifestWarningFindings(rendered.manifest, warnings));
     if (standalone) {
-      warnings.push(...standaloneFindings(buildInput));
+      warnings.push(
+        ...standaloneFindings(
+          buildInput,
+          await countPollDocuments(buildInput, repositoryDirectory),
+        ),
+      );
     }
     // The two validated records the managed freeze job quotes the
     // reproducible build record from (DEC-097 section 5: the repository

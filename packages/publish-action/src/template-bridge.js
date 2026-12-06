@@ -108,3 +108,15 @@ export async function currentRenderPolicyIdentity() {
     );
   return compute();
 }
+
+/**
+ * Whether a loaded template public entry can build a standalone site: it
+ * exports `STANDALONE_RENDER_SUPPORTED` strictly equal to `true`.
+ *
+ * @param {Record<string, unknown>} publicEntry the module from
+ *   {@link importTemplatePublicEntry}
+ * @returns {boolean} true only for an explicit `true`
+ */
+export function templateSupportsStandalone(publicEntry) {
+  return publicEntry.STANDALONE_RENDER_SUPPORTED === true;
+}

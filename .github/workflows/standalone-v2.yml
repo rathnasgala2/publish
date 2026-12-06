@@ -6,7 +6,8 @@
 #
 # It has only `workflow_call`. Trigger authority stays with the person's own
 # caller (`docs/standalone/standalone-publish.yml`), which runs it on a push to
-# the default branch. Nothing here is covered by the managed workflow graph in
+# the default branch, once a day and on request. On a scheduled run
+# `github.sha` is the default branch's head, which is what gets built. Nothing here is covered by the managed workflow graph in
 # `test/workflow-graph.test.mjs`; `test/workflow-standalone.test.mjs` fixes this
 # one's shape.
 name: Gala standalone build and deploy
@@ -69,15 +70,17 @@ jobs:
         working-directory: publish-toolchain
         run: npm ci --ignore-scripts
 
-      # The same committer instant the managed prep job derives
-      # (build-verified-inputs.mjs readCommitFacts): an RFC 3339 UTC time.
-      - name: Read the commit time the build is stamped with
+      # The build time is the run's own UTC time, not the commit's: the
+      # renderer decides whether a post dated for the future (`publishAfter`)
+      # or a removal date (`deleteDate`) has arrived from the UTC day of this
+      # instant, so a scheduled rebuild of an unchanged commit must see today.
+      # The format is the managed build epoch's: RFC 3339, milliseconds `.000Z`.
+      - name: Read the time the build is stamped with
         id: epoch
         shell: bash
         run: |
           set -euo pipefail
-          committed="$(git -C source show -s --format=%ct "${GITHUB_SHA}")"
-          echo "build_epoch=$(date -u -d "@${committed}" +%Y-%m-%dT%H:%M:%S.000Z)" >> "${GITHUB_OUTPUT}"
+          echo "build_epoch=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" >> "${GITHUB_OUTPUT}"
 
       # GALA_API_ORIGIN and GALA_APP_ORIGIN are deliberately not set, and the
       # sharing list is not fetched: --standalone builds a site that calls

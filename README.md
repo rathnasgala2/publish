@@ -566,13 +566,23 @@ every reader feature that needs Galascribe. Without the flag the renderer's
 options are unchanged. The result's `findings` then carry one finding for each
 such feature the repository still has turned on: `STANDALONE_REACTIONS_OFF`,
 `STANDALONE_COMMENTS_OFF`, `STANDALONE_PUBLIC_COUNTS_OFF`,
-`STANDALONE_FOLLOWS_OFF`, `STANDALONE_NEWSLETTER_OFF` and
-`STANDALONE_CONTACT_FORM_OFF` (all `WARNING`), and `STANDALONE_MADE_WITH_LINK`
-(`ADVISORY`) while the footer link is on. The workflow keeps the sandbox's
-stdout in a file and `scripts/workflow/standalone-summary.mjs` writes those
-findings to the job's step summary. `test/workflow-standalone.test.mjs` fixes
-the workflow's and the caller's shape; the caller's pins sit in
-`pins/ledger.json` like the managed caller's.
+`STANDALONE_FOLLOWS_OFF`, `STANDALONE_NEWSLETTER_OFF`,
+`STANDALONE_CONTACT_FORM_OFF`, `STANDALONE_MADE_WITH_LINK_OFF` (the footer link
+is removed) and `STANDALONE_POLL_VOTING_OFF` (a `poll` fence in a published
+document renders as a plain list; `evidence.count` is the number of documents;
+the source files are re-read because the normalized body has lost the fence's
+language), all `WARNING`. The build fails closed: a template that does not
+export `STANDALONE_RENDER_SUPPORTED === true` is refused before rendering with
+`STANDALONE_TEMPLATE_UNSUPPORTED`, and a rendered output holding a
+`gala-interactions-`, `gala-counts-`, `gala-signals-` or `gala-audience-` asset
+or an `.html` file with `data-api-origin=` is refused with
+`STANDALONE_OUTPUT_NOT_CLEAN`. The workflow stamps the build with the run's UTC
+time, so a daily scheduled rebuild releases a post dated for that day. The
+workflow keeps the sandbox's stdout in a file and
+`scripts/workflow/standalone-summary.mjs` writes those findings to the job's
+step summary. `test/workflow-standalone.test.mjs` fixes the workflow's and the
+caller's shape; the caller's pins sit in `pins/ledger.json` like the managed
+caller's.
 
 `pins/ledger.json` records every action SHA, container-image digest, binary
 checksum and package pin this repository depends on, and `npm run pins:check`

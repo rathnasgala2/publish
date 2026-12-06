@@ -21,6 +21,15 @@ export function currentRenderPolicyIdentity(): Promise<{
     digest: string;
 }>;
 /**
+ * Whether a loaded template public entry can build a standalone site: it
+ * exports `STANDALONE_RENDER_SUPPORTED` strictly equal to `true`.
+ *
+ * @param {Record<string, unknown>} publicEntry the module from
+ *   {@link importTemplatePublicEntry}
+ * @returns {boolean} true only for an explicit `true`
+ */
+export function templateSupportsStandalone(publicEntry: Record<string, unknown>): boolean;
+/**
  * The `v2/template` sibling repository's root: `<WORKSPACE_ROOT>/template`
  * when `WORKSPACE_ROOT` is set, otherwise the fixed relative default from
  * this file's own path. Resolved once at import time from `process.env`

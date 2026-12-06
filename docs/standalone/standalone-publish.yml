@@ -5,12 +5,19 @@
 # Replace both commit SHAs below with the `rathnasgala2/publish` release you
 # want, the same 40-character value in both places. The address your site is
 # served at comes from `canonicalBase` in `gala/publication.json`.
+#
+# The `schedule` trigger rebuilds the site once a day, so a post dated for the
+# future goes live on its day without a push. GitHub pauses scheduled workflows
+# in a repository with no activity for 60 days. Delete the trigger if you never
+# schedule posts.
 name: Build and deploy this site
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
 
 permissions:
   contents: read

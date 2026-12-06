@@ -130,12 +130,13 @@ test('standalone-v2: the build checks out source without credentials, installs t
   assert.deepEqual(Object.keys(build.env), ['GALA_BUILD_EPOCH']);
 });
 
-test('standalone-v2: the build epoch is the commit time as the managed prep derives it', () => {
+test('standalone-v2: the build epoch is the run time in UTC, never the commit time', () => {
   const step = WORKFLOW.jobs.build.steps.find(
     (/** @type {any} */ candidate) => candidate.id === 'epoch',
   );
-  assert.match(step.run, /show -s --format=%ct/u);
-  assert.match(step.run, /\+%Y-%m-%dT%H:%M:%S\.000Z/u);
+  assert.match(step.run, /date -u \+%Y-%m-%dT%H:%M:%S\.000Z/u);
+  assert.doesNotMatch(step.run, /%ct|git /u);
+  assert.match(step.name, /time/u);
 });
 
 test('standalone-v2: the summary is written from the build result and the artifact directory is uploaded as the Pages artifact', () => {
@@ -153,8 +154,13 @@ test('standalone-v2: the summary is written from the build result and the artifa
   );
 });
 
-test('the standalone caller: push to main and manual runs, three permissions, one job pinning the workflow and toolchain to the same commit', () => {
-  assert.deepEqual(Object.keys(CALLER.on), ['push', 'workflow_dispatch']);
+test('the standalone caller: push to main, manual runs and a daily schedule, three permissions, one job pinning the workflow and toolchain to the same commit', () => {
+  assert.deepEqual(Object.keys(CALLER.on), [
+    'push',
+    'workflow_dispatch',
+    'schedule',
+  ]);
+  assert.deepEqual(CALLER.on.schedule, [{ cron: '17 3 * * *' }]);
   assert.deepEqual(CALLER.on.push.branches, ['main']);
   assert.deepEqual(CALLER.permissions, {
     contents: 'read',
