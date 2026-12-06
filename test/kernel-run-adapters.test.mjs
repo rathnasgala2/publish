@@ -1325,7 +1325,7 @@ test('a retried github-pages deployment is one activation attempt carrying every
     assert.equal(provider.createCalls.length, 2);
     const activation = outcome.journal.attempts[1];
     assert.equal(activation?.outcome, 'succeeded');
-    const id = provider.createCalls[0].pagesBuildVersion;
+    const id = provider.createCalls[0]?.pagesBuildVersion;
     assert.equal(
       activation?.evidenceDigest,
       taggedDigest(
@@ -1388,7 +1388,7 @@ test('a github-pages run whose three deployments fail journals every try in the 
       files: envelope.files,
       activateExtras: oidcFor(destination),
     });
-    const id = provider.createCalls[0].pagesBuildVersion;
+    const id = provider.createCalls[0]?.pagesBuildVersion;
     const activation = outcome.journal.attempts.find(
       (attempt) => attempt.stage === 'activation',
     );
