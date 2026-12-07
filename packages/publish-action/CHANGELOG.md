@@ -65,6 +65,8 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.29.0 (exact pin; every page's head carries a generator meta
+  tag). Schemas stay 3.61.0. The peer range stays `^4.1.0`.
 - Serve template 4.28.0 (exact pin; five content blocks: callout, steps, stats,
   compare and cta). Schemas stay 3.61.0. The peer range stays `^4.1.0`.
 - Serve template 4.27.0 (exact pin; Mermaid diagrams drawn at build time).

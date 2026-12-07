@@ -73,6 +73,10 @@ and this project adheres to
   nested 3.61.0, so a site whose author carried former names failed with
   `REQUEST_FIELD_UNKNOWN` at `/authors/0/formerNames`. The schema-pin guard and
   a new test now assert the hoisted root entry.
+- Serve template 4.29.0 (exact pin; schemas stay 3.61.0): every page's head
+  carries `<meta name="generator" content="Eleventy (Galascribe)">` right after
+  the viewport tag. The end-to-end builds, including the one through the
+  network-disabled sandbox, assert that a built page's head holds exactly one.
 - Serve template 4.28.0 (exact pin; schemas stay 3.61.0): five content blocks (a
   `> [!TIP]` alert quote as a callout, and the `steps`, `stats`, `compare` and
   `cta` fences) and the canvas spec. The end-to-end builds, including the one

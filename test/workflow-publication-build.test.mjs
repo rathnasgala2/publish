@@ -500,6 +500,17 @@ test(
         assert.ok(manifest.includes('assets/gala-diagram-v1.js'));
         assert.doesNotMatch(diagramPage, /data-gala-block="gantt"/u);
         assert.match(diagramPage, /Not a supported diagram/u);
+        // Template 4.29.0: the head carries exactly one generator meta tag.
+        assert.equal(
+          diagramPage.split(
+            '<meta name="generator" content="Eleventy (Galascribe)">',
+          ).length - 1,
+          1,
+        );
+        assert.match(
+          /<head[\s\S]*?<\/head>/u.exec(diagramPage)?.[0] ?? '',
+          /<meta name="generator" content="Eleventy \(Galascribe\)">/u,
+        );
         // Template 4.28.0: the five content blocks render as figures; a malformed
         // fence stays an ordinary code block.
         /**
