@@ -8,6 +8,17 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Author photo. An author file's `avatarRef` is no longer refused with
+  `AUTHOR_AVATAR_UNSUPPORTED`; it is checked like `defaultImageRef` (a path from
+  the repository root under an asset root, a regular file, a raster image within
+  the limits, no symlink) and handed to the renderer as `authors[].avatar`
+  (`{path, sourceDigest}`). Problems are `SOURCE_ERROR` findings
+  `AUTHOR_AVATAR_MISSING`, `AUTHOR_AVATAR_UNSUPPORTED_TYPE` and
+  `AUTHOR_AVATAR_UNRESOLVED`. Sites pick this up by pinning the new toolchain
+  commit in their caller workflow.
+
 ### Fixed
 
 - The platform sharing list reaches the managed build. It was fetched inside the

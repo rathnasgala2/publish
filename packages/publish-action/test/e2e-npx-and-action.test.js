@@ -1117,6 +1117,56 @@ test('a site with a post action, an opted-out post, a quote with a photo and a p
   }
 });
 
+test('an author photo authored in the repository reaches the built author page as a g-avatar image', async () => {
+  const { tmp, cleanup } = await freshTempDir();
+  try {
+    const repository = path.join(tmp, 'repo');
+    const { cp, writeFile: write } = await import('node:fs/promises');
+    await cp(FIXTURE_REPOSITORY, repository, { recursive: true });
+    const repositoryPath = path.join(repository, 'gala/repository.json');
+    const repositoryDocument = JSON.parse(
+      await readFile(repositoryPath, 'utf8'),
+    );
+    repositoryDocument.assetRoots = [{ path: 'assets' }];
+    await write(repositoryPath, JSON.stringify(repositoryDocument, null, 2));
+    await mkdir(path.join(repository, 'assets/authors'), { recursive: true });
+    await write(
+      path.join(repository, 'assets/authors/jane-doe-1a2b3c4d.png'),
+      pngBytes({ width: 64, height: 64 }),
+    );
+    const authorPath = path.join(repository, 'gala/authors/jane-doe.json');
+    const author = JSON.parse(await readFile(authorPath, 'utf8'));
+    author.avatarRef = 'assets/authors/jane-doe-1a2b3c4d.png';
+    await write(authorPath, JSON.stringify(author, null, 2));
+    const outputDirectory = path.join(tmp, 'output');
+    const buildResult = await runBuild({
+      repositoryDirectory: repository,
+      outputDirectory,
+      workDirectory: path.join(tmp, 'work'),
+    });
+    assert.equal(
+      buildResult.resultCode,
+      'SUCCESS',
+      JSON.stringify(buildResult.findings),
+    );
+    const { readdir } = await import('node:fs/promises');
+    const authorDirs = await readdir(path.join(outputDirectory, 'authors'));
+    let found = false;
+    for (const name of authorDirs) {
+      const page = await readFile(
+        path.join(outputDirectory, 'authors', name, 'index.html'),
+        'utf8',
+      ).catch(() => '');
+      if (/<img[^>]*class="[^"]*g-avatar/u.test(page)) {
+        found = true;
+      }
+    }
+    assert.ok(found, 'an author page has an <img class="g-avatar">');
+  } finally {
+    await cleanup();
+  }
+});
+
 test('recommendations, a file block and its PDF authored in the repository reach the built site', async () => {
   const { tmp, cleanup } = await freshTempDir();
   try {

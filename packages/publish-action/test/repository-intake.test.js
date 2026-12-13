@@ -1646,6 +1646,97 @@ test('an SVG default image is PUBLICATION_DEFAULT_IMAGE_UNSUPPORTED_TYPE; one ou
   }
 });
 
+/**
+ * @param {string} dir the mutable repository copy
+ * @param {string} avatarRef the author's avatarRef
+ * @returns {Promise<void>} resolves once rewritten
+ */
+async function setAuthorAvatar(dir, avatarRef) {
+  const file = path.join(dir, 'gala/authors/jane-doe.json');
+  const author = JSON.parse(await readFile(file, 'utf8'));
+  await writeFile(file, JSON.stringify({ ...author, avatarRef }));
+}
+
+test('an author avatarRef reaches the build input as authors[].avatar, resolved like the default image', async () => {
+  const { dir, cleanup } = await mutableFixtureCopy();
+  try {
+    await declareAssetRoots(dir, ['assets']);
+    const image = imageBytes('jpeg', 'author-photo');
+    await addFile(dir, 'assets/authors/jane-1a2b3c4d.jpg', image);
+    await setAuthorAvatar(dir, 'assets/authors/jane-1a2b3c4d.jpg');
+    const { buildInput } = await buildWithWarnings(dir);
+    assert.deepEqual(buildInput.authors[0].avatar, {
+      path: 'assets/authors/jane-1a2b3c4d.jpg',
+      sourceDigest: digestOf(image),
+    });
+    assert.equal('avatarRef' in buildInput.authors[0], false);
+  } finally {
+    await cleanup();
+  }
+});
+
+test('an author without avatarRef carries no avatar', async () => {
+  const buildInput = /** @type {any} */ (
+    await buildBuildInputFromRepository({
+      repositoryDirectory: FIXTURE_REPOSITORY,
+    })
+  );
+  assert.equal('avatar' in buildInput.authors[0], false);
+});
+
+test('a missing author photo is AUTHOR_AVATAR_MISSING naming the author file', async () => {
+  const { dir, cleanup } = await mutableFixtureCopy();
+  try {
+    await declareAssetRoots(dir, ['assets']);
+    await setAuthorAvatar(dir, 'assets/authors/nope.jpg');
+    const findings = await intakeFindings(
+      buildBuildInputFromRepository({ repositoryDirectory: dir }),
+    );
+    assert.equal(findings[0]?.code, 'AUTHOR_AVATAR_MISSING');
+    assert.match(findings[0]?.detail ?? '', /gala\/authors\/jane-doe\.json/u);
+  } finally {
+    await cleanup();
+  }
+});
+
+test('an SVG author photo is AUTHOR_AVATAR_UNSUPPORTED_TYPE; outside an asset root, a path escape and a symlink are refused', async () => {
+  const { dir, cleanup } = await mutableFixtureCopy();
+  const outside = await mkdtemp(path.join(tmpdir(), 'gala-avatar-outside-'));
+  try {
+    await declareAssetRoots(dir, ['assets']);
+    await addFile(dir, 'assets/me.svg', SVG_BYTES);
+    await addFile(dir, 'stray.png', imageBytes('png'));
+    await writeFile(path.join(outside, 'x.png'), imageBytes('png'));
+    await mkdir(path.join(dir, 'assets'), { recursive: true });
+    await symlink(
+      path.join(outside, 'x.png'),
+      path.join(dir, 'assets/link.png'),
+    );
+    /** @type {Array<[string, string]>} */
+    const cases = [
+      ['assets/me.svg', 'AUTHOR_AVATAR_UNSUPPORTED_TYPE'],
+      ['stray.png', 'AUTHOR_AVATAR_UNRESOLVED'],
+      ['assets/link.png', 'AUTHOR_AVATAR_UNRESOLVED'],
+    ];
+    for (const [ref, code] of cases) {
+      await setAuthorAvatar(dir, ref);
+      await rejectsWithFindingCode(
+        buildBuildInputFromRepository({ repositoryDirectory: dir }),
+        code,
+      );
+    }
+    // A parent-directory escape is refused by the author schema or the
+    // resolver; either way the build does not succeed.
+    await setAuthorAvatar(dir, '../outside/x.png');
+    await assert.rejects(
+      buildBuildInputFromRepository({ repositoryDirectory: dir }),
+    );
+  } finally {
+    await cleanup();
+    await rm(outside, { recursive: true, force: true });
+  }
+});
+
 test('contactRef is still refused, with its own code', async () => {
   const { dir, cleanup } = await mutableFixtureCopy();
   try {

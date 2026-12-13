@@ -103,12 +103,11 @@ use. Every authored Markdown body is normalized exactly once through
 `template`'s `normalizeAuthoredMarkdown` (DEC-097 section 5's division of
 labour). See `repository-intake.js`'s own documentation for the deliberate,
 explicitly rejected scope reductions (no `publication.profile`/`footerCard`, no
-`publication.contactRef`, no author `avatarRef`, no `appearance` font assets —
-every one fails closed with a typed finding rather than being silently dropped)
-— those are this package's own scope decisions, not a DEC-006 shortfall. Content
-images (body images and `hero`), the `appearance` attribution switch, Prism
-editions and the publication's policy pages are supported; they are described
-below.
+`publication.contactRef`, no `appearance` font assets — every one fails closed
+with a typed finding rather than being silently dropped) — those are this
+package's own scope decisions, not a DEC-006 shortfall. Content images (body
+images and `hero`), the `appearance` attribution switch, Prism editions and the
+publication's policy pages are supported; they are described below.
 
 A minimal deterministic fixture repository lives at
 `test/fixtures/minimal-repository` and is exercised end to end by
@@ -206,16 +205,18 @@ build-input `{path, sourceDigest}`:
 | `publication.json` `defaultImageRef` | `publication.defaultImage` |
 | `appearance.json` `brandMark`        | `appearance.brandMark`     |
 | `appearance.json` `wordmark`         | `appearance.wordmark`      |
+| author `avatarRef`                   | `authors[].avatar`         |
 | content `socialImageRef`             | `frontmatter.socialImage`  |
 
 `publication.json` `crawlers` (`{"ai": "allow" | "block"}`) and content `seo`
 (`title`, `description`, `canonicalUrl`, `noindex`) are copied through; the
 schemas validate their members. A problem is a `SOURCE_ERROR` finding whose code
 is the stem plus a suffix: stems `PUBLICATION_DEFAULT_IMAGE`,
-`APPEARANCE_BRAND_MARK`, `APPEARANCE_WORDMARK`, `CONTENT_SOCIAL_IMAGE`; suffixes
-`_MISSING` (no such file), `_UNSUPPORTED_TYPE` (not a raster image, SVG
-included) and `_UNRESOLVED` (outside an asset root, not a regular file, a
-malformed path). The size limits above apply to them too.
+`APPEARANCE_BRAND_MARK`, `APPEARANCE_WORDMARK`, `CONTENT_SOCIAL_IMAGE`,
+`AUTHOR_AVATAR` (the author photo; `AUTHOR_AVATAR_UNSUPPORTED` no longer
+exists); suffixes `_MISSING` (no such file), `_UNSUPPORTED_TYPE` (not a raster
+image, SVG included) and `_UNRESOLVED` (outside an asset root, not a regular
+file, a malformed path). The size limits above apply to them too.
 `publication.contactRef` is still refused, now with
 `PUBLICATION_CONTACT_UNSUPPORTED`; `appearance.fontAssetRefs` keeps
 `APPEARANCE_MEDIA_UNSUPPORTED`. `CONTENT_MEDIA_UNSUPPORTED` and

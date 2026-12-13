@@ -91,7 +91,8 @@
  *
  * **Single-file images** (schemas 3.12.0): `publication.defaultImageRef`
  * becomes `publication.defaultImage`, `appearance.brandMark`/`wordmark` become
- * `appearance.brandMark`/`wordmark`, and content `socialImageRef` becomes
+ * `appearance.brandMark`/`wordmark`, author `avatarRef` becomes
+ * `authors[].avatar` (stem `AUTHOR_AVATAR`), and content `socialImageRef` becomes
  * `frontmatter.socialImage`, each `{path, sourceDigest}`. They are checked by
  * the same code as a hero (a path from the repository root, under an asset
  * root, a regular file, a raster image within the limits; SVG is refused) but
@@ -1205,6 +1206,8 @@ export async function buildBuildInputFromRepository({
   // --- authors -------------------------------------------------------------
   /** @type {Record<string, unknown>[]} */
   const authors = [];
+  /** @type {Map<string, {document: string, source: string}>} */
+  const authorAvatars = new Map();
   for (const authorRef of publicationDoc.document.authors) {
     const authorDoc = await readValidatedJson(
       repositoryDirectory,
@@ -1212,10 +1215,11 @@ export async function buildBuildInputFromRepository({
       SCHEMA.author,
     );
     if (authorDoc.document.avatarRef) {
-      throw new RepositoryIntakeError(
-        'author avatarRef is not supported (documented scope reduction)',
-        [sourceFinding('AUTHOR_AVATAR_UNSUPPORTED', authorRef)],
-      );
+      // Checked with the other single-file images below.
+      authorAvatars.set(authorDoc.document.id, {
+        document: authorRef,
+        source: authorDoc.document.avatarRef,
+      });
     }
     authors.push({
       id: authorDoc.document.id,
@@ -1258,6 +1262,9 @@ export async function buildBuildInputFromRepository({
   // apart from the images (own format, own limits) but in the same pass.
   /** @type {import('./content-media.js').FileReference[]} */
   const fileReferences = [];
+  for (const { document, source } of authorAvatars.values()) {
+    mediaReferences.push({ document, origin: 'authorAvatar', source, alt: '' });
+  }
   if (publicationDoc.document.defaultImageRef) {
     mediaReferences.push({
       document: repository.document.publication,
@@ -1760,7 +1767,12 @@ export async function buildBuildInputFromRepository({
           }
         : {}),
     },
-    authors,
+    authors: authors.map((author) => {
+      const avatar = authorAvatars.get(/** @type {string} */ (author.id));
+      return avatar
+        ? { ...author, avatar: resolvedFileOf(media.files, avatar.source) }
+        : author;
+    }),
     content,
     navigation,
     appearance: {

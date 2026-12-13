@@ -325,14 +325,14 @@ export const PODCAST_COVER_PIXELS: Readonly<{
     min: 1400;
     max: 3000;
 }>;
-export type MediaOrigin = "body" | "hero" | "defaultImage" | "brandMark" | "wordmark" | "socialImage" | "podcastCover";
+export type MediaOrigin = "body" | "hero" | "defaultImage" | "brandMark" | "wordmark" | "socialImage" | "podcastCover" | "authorAvatar";
 export type MediaReference = {
     /**
      * repository-relative path of the document that refers to the image
      */
     document: string;
     /**
-     * what refers to the image: a body image, the front matter hero, or one of the single-file references (`defaultImage` of publication.json, `brandMark`/`wordmark` of appearance.json, `socialImage` of the front matter, `podcastCover` of publication.json's `listen.podcast.cover`)
+     * what refers to the image: a body image, the front matter hero, or one of the single-file references (`defaultImage` of publication.json, `brandMark`/`wordmark` of appearance.json, `socialImage` of the front matter, `podcastCover` of publication.json's `listen.podcast.cover`, `authorAvatar` of an author file's `avatarRef`)
      */
     origin: MediaOrigin;
     /**

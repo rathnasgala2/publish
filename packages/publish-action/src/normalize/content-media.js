@@ -164,13 +164,13 @@ const SCHEME_PREFIX = /^[A-Za-z][A-Za-z0-9+.-]*:/u;
 const CONTROL_CHARACTER = /[\u0000-\u001f\u007f-\u009f]/u;
 
 /**
- * @typedef {'body' | 'hero' | 'defaultImage' | 'brandMark' | 'wordmark' | 'socialImage' | 'podcastCover'} MediaOrigin
+ * @typedef {'body' | 'hero' | 'defaultImage' | 'brandMark' | 'wordmark' | 'socialImage' | 'podcastCover' | 'authorAvatar'} MediaOrigin
  */
 
 /**
  * @typedef {object} MediaReference
  * @property {string} document repository-relative path of the document that refers to the image
- * @property {MediaOrigin} origin what refers to the image: a body image, the front matter hero, or one of the single-file references (`defaultImage` of publication.json, `brandMark`/`wordmark` of appearance.json, `socialImage` of the front matter, `podcastCover` of publication.json's `listen.podcast.cover`)
+ * @property {MediaOrigin} origin what refers to the image: a body image, the front matter hero, or one of the single-file references (`defaultImage` of publication.json, `brandMark`/`wordmark` of appearance.json, `socialImage` of the front matter, `podcastCover` of publication.json's `listen.podcast.cover`, `authorAvatar` of an author file's `avatarRef`)
  * @property {string | null} source the reference as written (an `<img src>` with entities decoded, or a hero path); `null` when the image has no usable address
  * @property {string} alt the image's alternative text, for messages
  */
@@ -574,6 +574,7 @@ const SINGLE_FILE_ORIGINS = Object.freeze({
     stem: 'CONTENT_SOCIAL_IMAGE',
     label: 'the social image',
   },
+  authorAvatar: { stem: 'AUTHOR_AVATAR', label: 'the author photo' },
   podcastCover: {
     stem: 'PUBLICATION_PODCAST_COVER',
     label: 'the podcast cover',
