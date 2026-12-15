@@ -10,6 +10,16 @@ and this project adheres to
 
 ### Added
 
+- Reader extras (schemas 3.64.0). Intake carries a post's `social` (share card
+  text and share link) and `embed` (a framed widget) front matter, and the
+  publication's `embeds` (`allowedOrigins`), into the build input unchanged. It
+  reads `gala/modules/ads.json` (schema `ads-config`) into `modules.ads.config`;
+  an absent file leaves the member out and an invalid file fails the build
+  naming `gala/modules/ads.json`. A post's `announcement` front matter is
+  accepted and, like `newsletter`, is not a build-input member. A
+  `canonicalBase` with a path (`https://example.com/blog/`) is unchanged: it is
+  the base URL, files stay at the artifact root, and the generation marker is
+  read at `<base>.well-known/gala-generation.json`.
 - Author photo. An author file's `avatarRef` is no longer refused with
   `AUTHOR_AVATAR_UNSUPPORTED`; it is checked like `defaultImageRef` (a path from
   the repository root under an asset root, a regular file, a raster image within

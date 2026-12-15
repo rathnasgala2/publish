@@ -51,6 +51,7 @@ import {
   TEMPLATE_ROOT,
   currentRenderPolicyIdentity,
 } from '../src/template-bridge.js';
+import { destinationCapabilitiesFromLock } from '../src/normalize/destination-capabilities.js';
 import { audioBytes } from './audio-bytes.js';
 import { imageBytes, sizedImageBytes } from './image-bytes.js';
 import { pdfBytes } from './pdf-bytes.js';
@@ -2726,6 +2727,202 @@ for (const [rule, mutate] of INVALID_ANALYTICS_MUTATIONS) {
     }
   });
 }
+
+// --- Reader extras (schemas 3.64.0) -------------------------------------------
+
+const VALID_ADS_CONFIG = {
+  schemaId: 'urn:gala:schema:ads-config:2.0.0',
+  schemaVersion: '2.0.0',
+  provider: 'google-adsense',
+  publisherId: 'ca-pub-0000000000000000',
+};
+
+test('an absent ads.json leaves no modules.ads member', async () => {
+  const buildInput = /** @type {any} */ (
+    await buildBuildInputFromRepository({
+      repositoryDirectory: FIXTURE_REPOSITORY,
+      env: {},
+    })
+  );
+  assert.equal('ads' in buildInput.modules, false);
+});
+
+test('a valid ads.json sets modules.ads.config and leaves analytics alone', async () => {
+  const { dir, cleanup } = await mutableFixtureCopy();
+  try {
+    await mkdir(path.join(dir, 'gala/modules'), { recursive: true });
+    await writeFile(
+      path.join(dir, 'gala/modules/ads.json'),
+      JSON.stringify(VALID_ADS_CONFIG),
+    );
+    const buildInput = /** @type {any} */ (
+      await buildBuildInputFromRepository({ repositoryDirectory: dir, env: {} })
+    );
+    assert.deepEqual(buildInput.modules.ads, { config: VALID_ADS_CONFIG });
+    assert.equal('analytics' in buildInput.modules, false);
+  } finally {
+    await cleanup();
+  }
+});
+
+/** @type {[string, (config: any) => void][]} */
+const INVALID_ADS_MUTATIONS = [
+  ['bad publisherId', (c) => (c.publisherId = 'pub-123')],
+  ['unknown provider', (c) => (c.provider = 'other')],
+  ['unknown top-level property', (c) => (c.extra = true)],
+];
+
+for (const [rule, mutate] of INVALID_ADS_MUTATIONS) {
+  test(`ads.json violating "${rule}" is a build error naming the file`, async () => {
+    const { dir, cleanup } = await mutableFixtureCopy();
+    try {
+      const config = structuredClone(VALID_ADS_CONFIG);
+      mutate(config);
+      await mkdir(path.join(dir, 'gala/modules'), { recursive: true });
+      await writeFile(
+        path.join(dir, 'gala/modules/ads.json'),
+        JSON.stringify(config),
+      );
+      await assert.rejects(
+        buildBuildInputFromRepository({ repositoryDirectory: dir, env: {} }),
+        (/** @type {SchemaValidationError} */ error) => {
+          assert.ok(error instanceof SchemaValidationError);
+          assert.equal(error.location, 'gala/modules/ads.json');
+          assert.equal(error.schemaId, 'urn:gala:schema:ads-config:2.0.0');
+          assert.ok(error.diagnostics.length > 0);
+          return true;
+        },
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+}
+
+const SOCIAL = {
+  title: 'Share title',
+  description: 'Share description.',
+  shareUrl: 'https://example.invalid/elsewhere',
+};
+const EMBED = {
+  url: 'https://widgets.example.invalid/chart',
+  title: 'A chart',
+  width: 640,
+  height: 400,
+};
+
+test('a post without social or embed builds the same record as before', async () => {
+  const plain = await recordWith({});
+  assert.equal('social' in plain.frontmatter, false);
+  assert.equal('embed' in plain.frontmatter, false);
+});
+
+test('social and embed reach the content record unchanged', async () => {
+  const record = await recordWith({ social: SOCIAL, embed: EMBED });
+  assert.deepEqual(record.frontmatter.social, SOCIAL);
+  assert.deepEqual(record.frontmatter.embed, EMBED);
+});
+
+test('announcement is accepted in front matter and never reaches the build input', async () => {
+  for (const announcement of ['eligible', 'suppressed']) {
+    const record = await recordWith({ announcement });
+    assert.equal('announcement' in record.frontmatter, false);
+  }
+});
+
+for (const [name, fields] of /** @type {[string, any][]} */ ([
+  ['an empty social object', { social: {} }],
+  ['a social object with an extra member', { social: { ...SOCIAL, x: 1 } }],
+  [
+    'a cleartext social shareUrl',
+    { social: { shareUrl: 'http://a.invalid/' } },
+  ],
+  ['an embed without a title', { embed: { url: EMBED.url } }],
+  ['a cleartext embed url', { embed: { ...EMBED, url: 'http://a.invalid/' } }],
+  ['an embed 50 pixels wide', { embed: { ...EMBED, width: 50 } }],
+  ['an unknown announcement value', { announcement: 'maybe' }],
+])) {
+  test(`${name} is refused by the schema, naming the file`, async () => {
+    const { dir, cleanup } = await mutableFixtureCopy();
+    try {
+      await addDocument(dir, 'bad.md', fields, 'Body\n');
+      await assert.rejects(
+        buildBuildInputFromRepository({ repositoryDirectory: dir }),
+        (/** @type {SchemaValidationError} */ error) => {
+          assert.ok(error instanceof SchemaValidationError);
+          assert.equal(error.location, 'content/bad.md');
+          assert.ok(error.diagnostics.length > 0);
+          return true;
+        },
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+}
+
+test('publication.embeds reaches the build input unchanged, and is absent when not set', async () => {
+  const { dir, cleanup } = await mutableFixtureCopy();
+  try {
+    const embeds = {
+      allowedOrigins: [
+        'https://widgets.example.invalid',
+        'https://maps.example.invalid:8443',
+      ],
+    };
+    const built = await buildWithPublication(dir, { embeds });
+    assert.deepEqual(built.publication.embeds, embeds);
+    const plain = await buildBuildInputFromRepository({
+      repositoryDirectory: FIXTURE_REPOSITORY,
+      env: {},
+    });
+    assert.equal('embeds' in /** @type {any} */ (plain).publication, false);
+  } finally {
+    await cleanup();
+  }
+});
+
+for (const [name, embeds] of /** @type {[string, any][]} */ ([
+  ['an empty list', { allowedOrigins: [] }],
+  [
+    'a duplicate origin',
+    { allowedOrigins: ['https://a.invalid', 'https://a.invalid'] },
+  ],
+  ['an origin with a path', { allowedOrigins: ['https://a.invalid/x'] }],
+  ['a cleartext origin', { allowedOrigins: ['http://a.invalid'] }],
+  ['an extra member', { allowedOrigins: ['https://a.invalid'], x: 1 }],
+])) {
+  test(`publication.embeds with ${name} is refused, naming publication.json`, async () => {
+    const { dir, cleanup } = await mutableFixtureCopy();
+    try {
+      await assertPublicationRefused(dir, { embeds });
+    } finally {
+      await cleanup();
+    }
+  });
+}
+
+test('a canonicalBase with a path keeps the path in baseUrl, builds at basePath "/", and the marker URL carries the path', async () => {
+  const { dir, cleanup } = await mutableFixtureCopy();
+  try {
+    const base = 'https://example.com/blog/';
+    const built = await buildWithPublication(dir, { canonicalBase: base });
+    assert.equal(built.baseUrl, base);
+    assert.equal(built.basePath, '/');
+    assert.equal(built.destinationCapabilities.baseUrl, base);
+    const lock = JSON.parse(
+      await readFile(path.join(dir, 'gala.lock.json'), 'utf8'),
+    );
+    assert.equal(
+      destinationCapabilitiesFromLock({ lock, baseUrl: built.baseUrl }).baseUrl,
+      base,
+    );
+    // The adapter's marker read from this base is proved in
+    // adapter-github-pages/test/public-base-path.test.js.
+  } finally {
+    await cleanup();
+  }
+});
 
 const POLICY_TEXT = Object.freeze({
   terms: '# Terms\n\nBy reading this site you agree to these terms.\n',

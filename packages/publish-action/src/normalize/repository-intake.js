@@ -71,8 +71,8 @@
  * fixture that sets any of them is rejected with a typed finding rather than
  * silently dropped); `placements` is always empty and `modules` carries only
  * `interactions` (read from `<repository.json "modules">/interactions.json`
- * when that file exists) and `analytics` (read from
- * `<repository.json "modules">/analytics.json` when that file exists),
+ * when that file exists), `analytics` and `ads` (read from
+ * `<repository.json "modules">/analytics.json` and `ads.json` when those files exist),
  * matching S2's closed scope. A future task that needs the fuller author-repository
  * surface should replace this module rather than extend it ad hoc.
  *
@@ -273,6 +273,7 @@ const SCHEMA = Object.freeze({
   buildInput: 'urn:gala:schema:build-input:2.0.0',
   interactionsConfig: 'urn:gala:schema:interactions-config:2.0.0',
   analyticsConfig: 'urn:gala:schema:analytics-config:2.0.0',
+  adsConfig: 'urn:gala:schema:ads-config:2.0.0',
 });
 
 const DEFAULT_INTERACTIONS_API_ORIGIN = 'https://api.galascribe.com';
@@ -498,9 +499,49 @@ async function readInteractionsModule(
  *   when the file is absent
  */
 async function readAnalyticsModule(repositoryDirectory, modulesDirectory) {
+  return readConfigModule(
+    repositoryDirectory,
+    modulesDirectory,
+    'analytics.json',
+    SCHEMA.analyticsConfig,
+  );
+}
+
+/**
+ * Read `<modules directory>/ads.json` when it exists. The schema is closed,
+ * so schema validation is the only check.
+ *
+ * @param {string} repositoryDirectory absolute repository root
+ * @param {string} modulesDirectory `repository.json`'s `modules` path
+ * @returns {Promise<{config: unknown} | null>} the module selection, or `null`
+ *   when the file is absent
+ */
+async function readAdsModule(repositoryDirectory, modulesDirectory) {
+  return readConfigModule(
+    repositoryDirectory,
+    modulesDirectory,
+    'ads.json',
+    SCHEMA.adsConfig,
+  );
+}
+
+/**
+ * @param {string} repositoryDirectory absolute repository root
+ * @param {string} modulesDirectory `repository.json`'s `modules` path
+ * @param {string} fileName the module file name
+ * @param {string} schemaId the schema the file must satisfy
+ * @returns {Promise<{config: unknown} | null>} the module selection, or `null`
+ *   when the file is absent
+ */
+async function readConfigModule(
+  repositoryDirectory,
+  modulesDirectory,
+  fileName,
+  schemaId,
+) {
   const relativePath = path.posix.join(
     modulesDirectory.replace(/\\/gu, '/'),
-    'analytics.json',
+    fileName,
   );
   try {
     await stat(path.join(repositoryDirectory, relativePath));
@@ -513,7 +554,7 @@ async function readAnalyticsModule(repositoryDirectory, modulesDirectory) {
   const doc = await readValidatedJson(
     repositoryDirectory,
     relativePath,
-    SCHEMA.analyticsConfig,
+    schemaId,
   );
   return { config: doc.document };
 }
@@ -867,6 +908,11 @@ function normalizeContentFrontmatter(frontmatter, mediaFiles, audioFiles) {
     ...(frontmatter.action
       ? { action: structuredClone(frontmatter.action) }
       : {}),
+    // Share card text and a framed widget (schemas 3.64.0), copied as
+    // authored. `announcement` is deliberately not copied: like `newsletter`
+    // it is a platform setting, not a build-input member.
+    ...(frontmatter.social ? { social: { ...frontmatter.social } } : {}),
+    ...(frontmatter.embed ? { embed: { ...frontmatter.embed } } : {}),
     ...(frontmatter.hero
       ? {
           hero: {
@@ -1326,6 +1372,10 @@ export async function buildBuildInputFromRepository({
     ...(publicationDoc.document.newsletter
       ? { newsletter: { ...publicationDoc.document.newsletter } }
       : {}),
+    // Allowed embed origins (schemas 3.64.0), copied as authored.
+    ...(publicationDoc.document.embeds
+      ? { embeds: structuredClone(publicationDoc.document.embeds) }
+      : {}),
     // After-post action (schemas 3.56.0), copied as authored; the schema
     // already refused any other member.
     ...(publicationDoc.document.postAction
@@ -1683,6 +1733,11 @@ export async function buildBuildInputFromRepository({
     repository.document.modules,
   );
 
+  const ads = await readAdsModule(
+    repositoryDirectory,
+    repository.document.modules,
+  );
+
   // --- policy pages ------------------------------------------------------------
   const policies = await readPolicyPages({
     repositoryDirectory,
@@ -1797,6 +1852,7 @@ export async function buildBuildInputFromRepository({
     modules: {
       ...(interactions ? { interactions } : {}),
       ...(analytics ? { analytics } : {}),
+      ...(ads ? { ads } : {}),
     },
     ...(policies ? { policies } : {}),
     buildEpoch,
