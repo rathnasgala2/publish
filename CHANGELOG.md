@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.30.0 and schemas 3.64.0 (exact pins): social-only share card
+  text (`social.title`, `social.description`), a share link, one framed widget
+  (`embed` with the publication's `embeds.allowedOrigins`) and AdSense auto ads
+  with `ads.txt` (`modules.ads.config`). The render-policy and styling contracts
+  are unchanged. The end-to-end builds, including the one through the
+  network-disabled sandbox, assert that a post's `social.title` reaches
+  `og:title` and not the document `<title>`.
 - `adapter-github-pages` 0.1.4: a Pages deployment that ends `deployment_failed`
   is retried with a fresh deployment of the same artifact (up to three tries
   under one deadline, every try journalled). The installed catalog row, the

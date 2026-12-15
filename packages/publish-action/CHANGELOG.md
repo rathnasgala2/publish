@@ -86,6 +86,8 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.30.0 (exact pin; reader extras: social card text, share link,
+  framed widget, ads). Schemas stay 3.64.0. The peer range stays `^4.1.0`.
 - Serve template 4.29.0 (exact pin; every page's head carries a generator meta
   tag). Schemas stay 3.61.0. The peer range stays `^4.1.0`.
 - Serve template 4.28.0 (exact pin; five content blocks: callout, steps, stats,

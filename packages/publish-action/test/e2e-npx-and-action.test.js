@@ -663,7 +663,7 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
     );
     await write(
       path.join(repository, 'content/post-three.md'),
-      post('b3', 'post-three', ''),
+      post('b3', 'post-three', 'social:\n  title: Card headline for three'),
     );
     await write(
       path.join(repository, 'content/gone-post.md'),
@@ -803,6 +803,21 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
     );
     assert.doesNotMatch(withDiagram, /data-gala-block="gantt"/u);
     assert.match(withDiagram, /Not a supported diagram/u);
+    // Template 4.30.0: social.title is the share-card text only; the page title
+    // and the document <title> keep the post title.
+    const headThree = /<head[\s\S]*?<\/head>/u.exec(withDiagram)?.[0] ?? '';
+    assert.match(
+      headThree,
+      /<meta property="og:title" content="Card headline for three">/u,
+    );
+    assert.match(
+      headThree,
+      /<meta name="twitter:title" content="Card headline for three">/u,
+    );
+    assert.doesNotMatch(
+      /<title>[\s\S]*?<\/title>/u.exec(headThree)?.[0] ?? '',
+      /Card headline for three/u,
+    );
     // Template 4.29.0: the head carries exactly one generator meta tag.
     assert.equal(
       withDiagram.split(

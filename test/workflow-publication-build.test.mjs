@@ -380,6 +380,8 @@ test(
             "createdAt: '2026-09-15T00:00:00.000Z'",
             "publishedAt: '2026-09-15T00:00:00.000Z'",
             'slug: diagram-article',
+            'social:',
+            '  title: Card headline for diagram',
             'redirects: []',
             'extensions: {}',
             '---',
@@ -500,6 +502,18 @@ test(
         assert.ok(manifest.includes('assets/gala-diagram-v1.js'));
         assert.doesNotMatch(diagramPage, /data-gala-block="gantt"/u);
         assert.match(diagramPage, /Not a supported diagram/u);
+        // Template 4.30.0: social.title is the share-card text only; the
+        // document <title> keeps the post title.
+        const diagramHead =
+          /<head[\s\S]*?<\/head>/u.exec(diagramPage)?.[0] ?? '';
+        assert.match(
+          diagramHead,
+          /<meta property="og:title" content="Card headline for diagram">/u,
+        );
+        assert.doesNotMatch(
+          /<title>[\s\S]*?<\/title>/u.exec(diagramHead)?.[0] ?? '',
+          /Card headline for diagram/u,
+        );
         // Template 4.29.0: the head carries exactly one generator meta tag.
         assert.equal(
           diagramPage.split(
