@@ -3201,8 +3201,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "bom-ref": "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.5",
+      "version": "7.8.6",
+      "bom-ref": "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.6",
       "licenses": [
         {
           "license": {
@@ -3211,15 +3211,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/semver@7.8.5",
+      "purl": "pkg:npm/semver@7.8.6",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz",
+          "url": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "63bfca0ec6fc2e3a28669c1aa86cae94ee8342592c8029dc7211c693eb19218e1206f52870c044147e54af57c8e1d57e26f974c3a723bee71a222e34a6e462a0"
+              "content": "f65a52494e0c972de6aedaeec0bb3578b2bafa0cdbcea78117044d8c88c4fbd2ee0e959d61cb6b4254377a3d489608bb8249e9b134673e82cff03a421ea1c827"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -17221,7 +17221,7 @@
         "@rathnasgala2/publish-workspace@0.0.0|prompts@2.4.2",
         "@rathnasgala2/publish-workspace@0.0.0|rechoir@0.8.0",
         "@rathnasgala2/publish-workspace@0.0.0|safe-regex@2.1.1",
-        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.5",
+        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.6",
         "@rathnasgala2/publish-workspace@0.0.0|tsconfig-paths-webpack-plugin@4.2.0",
         "@rathnasgala2/publish-workspace@0.0.0|watskeburt@6.0.0"
       ]
@@ -17245,7 +17245,7 @@
         "@rathnasgala2/publish-workspace@0.0.0|html-entities@2.6.0",
         "@rathnasgala2/publish-workspace@0.0.0|object-deep-merge@2.0.1",
         "@rathnasgala2/publish-workspace@0.0.0|parse-imports-exports@0.2.4",
-        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.5",
+        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.6",
         "@rathnasgala2/publish-workspace@0.0.0|eslint-plugin-jsdoc@64.3.9|spdx-expression-parse@5.0.0",
         "@rathnasgala2/publish-workspace@0.0.0|to-valid-identifier@1.0.0"
       ]
@@ -17390,7 +17390,7 @@
       "ref": "@rathnasgala2/publish-workspace@0.0.0|normalize-package-data@8.0.0",
       "dependsOn": [
         "@rathnasgala2/publish-workspace@0.0.0|hosted-git-info@9.0.3",
-        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.5",
+        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.6",
         "@rathnasgala2/publish-workspace@0.0.0|validate-npm-package-license@3.0.4"
       ]
     },
@@ -17480,7 +17480,7 @@
         "@rathnasgala2/publish-workspace@0.0.0|please-upgrade-node@3.2.0",
         "@rathnasgala2/publish-workspace@0.0.0|posthtml-match-helper@2.0.3",
         "@rathnasgala2/publish-workspace@0.0.0|posthtml@0.16.7",
-        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.5",
+        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.6",
         "@rathnasgala2/publish-workspace@0.0.0|slugify@1.6.9",
         "@rathnasgala2/publish-workspace@0.0.0|tinyglobby@0.2.17"
       ]
@@ -17657,7 +17657,7 @@
       ]
     },
     {
-      "ref": "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.5"
+      "ref": "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.6"
     },
     {
       "ref": "@rathnasgala2/publish-workspace@0.0.0|tsconfig-paths-webpack-plugin@4.2.0",
@@ -17936,7 +17936,7 @@
         "@rathnasgala2/publish-workspace@0.0.0|@typescript-eslint/visitor-keys@8.70.0",
         "@rathnasgala2/publish-workspace@0.0.0|debug@4.4.3",
         "@rathnasgala2/publish-workspace@0.0.0|minimatch@11.0.10",
-        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.5",
+        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.6",
         "@rathnasgala2/publish-workspace@0.0.0|tinyglobby@0.2.17",
         "@rathnasgala2/publish-workspace@0.0.0|ts-api-utils@2.5.0",
         "@rathnasgala2/publish-workspace@0.0.0|typescript@5.9.3"
@@ -17981,7 +17981,7 @@
         "@rathnasgala2/publish-workspace@0.0.0|make-fetch-happen@14.0.3",
         "@rathnasgala2/publish-workspace@0.0.0|nopt@8.1.0",
         "@rathnasgala2/publish-workspace@0.0.0|proc-log@5.0.0",
-        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.5",
+        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.6",
         "@rathnasgala2/publish-workspace@0.0.0|tar@8.0.5",
         "@rathnasgala2/publish-workspace@0.0.0|tinyglobby@0.2.17",
         "@rathnasgala2/publish-workspace@0.0.0|node-gyp@11.5.0|which@5.0.0"
@@ -18605,7 +18605,7 @@
     {
       "ref": "@rathnasgala2/publish-workspace@0.0.0|node-abi@3.96.0",
       "dependsOn": [
-        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.5"
+        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.6"
       ]
     },
     {
@@ -19254,7 +19254,7 @@
     {
       "ref": "@rathnasgala2/publish-workspace@0.0.0|@npmcli/fs@4.0.0",
       "dependsOn": [
-        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.5"
+        "@rathnasgala2/publish-workspace@0.0.0|semver@7.8.6"
       ]
     },
     {
