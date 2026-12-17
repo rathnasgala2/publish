@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.30.2 (exact pin): on a site whose canonical base has a path
+  and whose `basePath` is `/`, the ads script list carries document-relative
+  script URLs (the 404 page carries absolute ones on the public base), so ads
+  load at the public address and at its origin. The Minimal theme's contents
+  rail is back in the left column, top-aligned with the post. The template
+  contract is unchanged. The end-to-end build test asserts the script list for a
+  path site.
 - Serve template 4.30.1 (exact pin): a site whose canonical base has a path and
   whose `basePath` is `/` links every same-site URL document-relative, so it
   works at its public address and at its origin; canonical, `og:`, JSON-LD,

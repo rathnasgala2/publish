@@ -86,6 +86,9 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.30.2 (exact pin; a path site's ads script list now carries
+  document-relative script URLs; the Minimal theme's contents rail is back in
+  the left column). Schemas stay 3.64.0. The peer range stays `^4.1.0`.
 - Serve template 4.30.1 (exact pin; a site whose public address has a path and
   whose files sit at the artifact root now links with document-relative URLs;
   the Minimal theme's contents rail shares the article grid). Schemas stay

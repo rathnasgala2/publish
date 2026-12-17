@@ -1334,7 +1334,7 @@ test('build: a podcast cover with a valid header and undecodable image data succ
   }
 });
 
-test('a site under a public path with files at the root links document-relative and works at its public address and at another mount (template 4.30.1)', async () => {
+test('a site under a public path with files at the root links document-relative and works at its public address and at another mount (template 4.30.2)', async () => {
   const { tmp, cleanup } = await freshTempDir();
   try {
     const repository = path.join(tmp, 'repo');
@@ -1349,6 +1349,18 @@ test('a site under a public path with files at the root links document-relative 
     const publication = JSON.parse(await readFile(publicationPath, 'utf8'));
     publication.canonicalBase = 'https://example.com/blog/';
     await write(publicationPath, JSON.stringify(publication, null, 2));
+    // Ads on, so every page carries the script list the loader reads (4.30.2).
+    const { mkdir } = await import('node:fs/promises');
+    await mkdir(path.join(repository, 'gala/modules'), { recursive: true });
+    await write(
+      path.join(repository, 'gala/modules/ads.json'),
+      JSON.stringify({
+        schemaId: 'urn:gala:schema:ads-config:2.0.0',
+        schemaVersion: '2.0.0',
+        provider: 'google-adsense',
+        publisherId: 'ca-pub-0000000000000000',
+      }),
+    );
     const outputDirectory = path.join(tmp, 'output');
     const buildResult = await runBuild({
       repositoryDirectory: repository,
@@ -1449,6 +1461,45 @@ test('a site under a public path with files at the root links document-relative 
           checked >= 5,
           `${page} at ${mount}: only ${checked} same-site references`,
         );
+      }
+    }
+
+    // (b2) Every script in the ads script list resolves to an artifact file at
+    // both mounts and none is root-relative (template 4.30.2).
+    for (const mount of [
+      'https://example.com/blog/',
+      'https://example.github.io/repo/',
+    ]) {
+      const mountUrl = new URL(mount);
+      for (const page of pages) {
+        const html = await readFile(path.join(outputDirectory, page), 'utf8');
+        const block = html.match(
+          /<script type="application\/json" data-gala-scripts>([^<]*)<\/script>/u,
+        );
+        assert.ok(block, `${page}: no data-gala-scripts block`);
+        const entries = JSON.parse(block[1] ?? '[]');
+        assert.ok(entries.length > 0, `${page}: the script list is empty`);
+        const pageUrl = new URL(page.replace(/index\.html$/u, ''), mount);
+        for (const entry of entries) {
+          assert.doesNotMatch(
+            entry.s,
+            /^\/(?!\/)/u,
+            `${page}: root-relative script ${entry.s}`,
+          );
+          const resolved = new URL(entry.s, pageUrl);
+          if (resolved.origin !== mountUrl.origin) continue;
+          assert.ok(
+            resolved.pathname.startsWith(mountUrl.pathname),
+            `${page} at ${mount}: script ${entry.s} leaves the mount (${resolved.href})`,
+          );
+          const relative = decodeURIComponent(
+            resolved.pathname.slice(mountUrl.pathname.length),
+          );
+          assert.ok(
+            files.has(relative),
+            `${page} at ${mount}: script ${entry.s} -> ${relative} is not in the artifact`,
+          );
+        }
       }
     }
 
