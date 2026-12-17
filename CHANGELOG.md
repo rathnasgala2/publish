@@ -10,6 +10,14 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.30.3 (exact pin): on a site whose canonical base has a path
+  and whose `basePath` is `/`, the 404 page's own content security policy admits
+  the public origin for styles, scripts, images and fonts (connections only with
+  search), so its absolute public URLs load at the hosting origin too; every
+  other page's policy is unchanged. The Minimal theme's contents rail starts
+  beside the title (no cover) or beside the body below a cover. The template
+  contract is unchanged. The end-to-end build test asserts the 404 page's policy
+  admits every resource it loads.
 - Serve template 4.30.2 (exact pin): on a site whose canonical base has a path
   and whose `basePath` is `/`, the ads script list carries document-relative
   script URLs (the 404 page carries absolute ones on the public base), so ads

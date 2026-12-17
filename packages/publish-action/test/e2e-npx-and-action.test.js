@@ -1334,7 +1334,7 @@ test('build: a podcast cover with a valid header and undecodable image data succ
   }
 });
 
-test('a site under a public path with files at the root links document-relative and works at its public address and at another mount (template 4.30.2)', async () => {
+test('a site under a public path with files at the root links document-relative and works at its public address and at another mount (template 4.30.3)', async () => {
   const { tmp, cleanup } = await freshTempDir();
   try {
     const repository = path.join(tmp, 'repo');
@@ -1500,6 +1500,103 @@ test('a site under a public path with files at the root links document-relative 
             `${page} at ${mount}: script ${entry.s} -> ${relative} is not in the artifact`,
           );
         }
+      }
+    }
+
+    // (b3) The 404 page loads from its own policy (template 4.30.3): every
+    // resource it loads is under the mount it is served from or under the
+    // public base, and its origin is admitted by the matching directive.
+    const notFound = await readFile(
+      path.join(outputDirectory, '404.html'),
+      'utf8',
+    );
+    const policyTag = notFound.match(
+      /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/u,
+    );
+    assert.ok(policyTag, '404.html: no Content-Security-Policy meta tag');
+    /** @type {Map<string, string[]>} */
+    const directives = new Map();
+    for (const part of (policyTag[1] ?? '')
+      .replaceAll('&#39;', "'")
+      .split(';')) {
+      const [name, ...sources] = part.trim().split(/\s+/u);
+      if (name) directives.set(name, sources);
+    }
+    const publicBase = new URL('https://example.com/blog/');
+    for (const mount of [
+      'https://example.com/blog/',
+      'https://example.github.io/repo/',
+    ]) {
+      const mountUrl = new URL(mount);
+      /** @type {Array<[string, string]>} */
+      const loads = [];
+      for (const tag of notFound.matchAll(
+        /<(link|script|img|source)\b[^>]*>/gu,
+      )) {
+        const element = tag[0];
+        const name = tag[1];
+        const attribute = (/** @type {string} */ key) =>
+          element.match(new RegExp(`\\s${key}="([^"]*)"`, 'u'))?.[1];
+        if (name === 'link') {
+          const rel = attribute('rel') ?? '';
+          const href = attribute('href');
+          if (!href) continue;
+          if (/\bstylesheet\b/u.test(rel)) loads.push([href, 'style-src']);
+          else if (/\bicon\b/u.test(rel)) loads.push([href, 'img-src']);
+          else if (/\bpreload\b/u.test(rel)) {
+            const kind = attribute('as');
+            loads.push([
+              href,
+              kind === 'script'
+                ? 'script-src'
+                : kind === 'font'
+                  ? 'font-src'
+                  : kind === 'image'
+                    ? 'img-src'
+                    : 'style-src',
+            ]);
+          }
+        } else if (name === 'script') {
+          const src = attribute('src');
+          if (src) loads.push([src, 'script-src']);
+        } else {
+          const src = attribute('src');
+          if (src) loads.push([src, 'img-src']);
+          for (const candidate of (attribute('srcset') ?? '').split(',')) {
+            const url = candidate.trim().split(/\s+/u)[0];
+            if (url) loads.push([url, 'img-src']);
+          }
+        }
+      }
+      const scriptList = notFound.match(
+        /<script type="application\/json" data-gala-scripts>([^<]*)<\/script>/u,
+      );
+      for (const entry of JSON.parse(scriptList?.[1] ?? '[]')) {
+        loads.push([entry.s, 'script-src']);
+      }
+      assert.ok(loads.length >= 3, `404.html: only ${loads.length} loads`);
+      const pageUrl = new URL('404.html', mount);
+      for (const [reference, directive] of loads) {
+        const resolved = new URL(reference, pageUrl);
+        if (!/^https?:$/u.test(resolved.protocol)) continue;
+        const underMount =
+          resolved.origin === mountUrl.origin &&
+          resolved.pathname.startsWith(mountUrl.pathname);
+        const underBase =
+          resolved.origin === publicBase.origin &&
+          resolved.pathname.startsWith(publicBase.pathname);
+        assert.ok(
+          underMount || underBase,
+          `404.html at ${mount}: ${reference} is outside the mount and the public base (${resolved.href})`,
+        );
+        const sources =
+          directives.get(directive) ?? directives.get('default-src') ?? [];
+        assert.ok(
+          (sources.includes("'self'") && resolved.origin === mountUrl.origin) ||
+            sources.includes(`${resolved.protocol}`) ||
+            sources.includes(resolved.origin),
+          `404.html at ${mount}: ${directive} does not admit ${resolved.origin} for ${reference} (${sources.join(' ')})`,
+        );
       }
     }
 
