@@ -86,6 +86,10 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.30.1 (exact pin; a site whose public address has a path and
+  whose files sit at the artifact root now links with document-relative URLs;
+  the Minimal theme's contents rail shares the article grid). Schemas stay
+  3.64.0. The peer range stays `^4.1.0`.
 - Serve template 4.30.0 (exact pin; reader extras: social card text, share link,
   framed widget, ads). Schemas stay 3.64.0. The peer range stays `^4.1.0`.
 - Serve template 4.29.0 (exact pin; every page's head carries a generator meta

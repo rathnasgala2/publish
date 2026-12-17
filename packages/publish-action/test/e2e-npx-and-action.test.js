@@ -1333,3 +1333,158 @@ test('build: a podcast cover with a valid header and undecodable image data succ
     await cleanup();
   }
 });
+
+test('a site under a public path with files at the root links document-relative and works at its public address and at another mount (template 4.30.1)', async () => {
+  const { tmp, cleanup } = await freshTempDir();
+  try {
+    const repository = path.join(tmp, 'repo');
+    const {
+      cp,
+      writeFile: write,
+      readdir,
+      stat,
+    } = await import('node:fs/promises');
+    await cp(FIXTURE_REPOSITORY, repository, { recursive: true });
+    const publicationPath = path.join(repository, 'gala/publication.json');
+    const publication = JSON.parse(await readFile(publicationPath, 'utf8'));
+    publication.canonicalBase = 'https://example.com/blog/';
+    await write(publicationPath, JSON.stringify(publication, null, 2));
+    const outputDirectory = path.join(tmp, 'output');
+    const buildResult = await runBuild({
+      repositoryDirectory: repository,
+      outputDirectory,
+      workDirectory: path.join(tmp, 'work'),
+    });
+    assert.equal(
+      buildResult.resultCode,
+      'SUCCESS',
+      JSON.stringify(buildResult.findings),
+    );
+
+    /**
+     * Lists every file under a directory.
+     *
+     * @param {string} directory directory to walk
+     * @param {string} [prefix] path prefix of the directory
+     * @returns {Promise<Set<string>>} relative file paths
+     */
+    async function listFiles(directory, prefix = '') {
+      /** @type {Set<string>} */
+      const files = new Set();
+      for (const entry of await readdir(directory, { withFileTypes: true })) {
+        const relative = `${prefix}${entry.name}`;
+        if (entry.isDirectory()) {
+          for (const nested of await listFiles(
+            path.join(directory, entry.name),
+            `${relative}/`,
+          )) {
+            files.add(nested);
+          }
+        } else if ((await stat(path.join(directory, entry.name))).isFile()) {
+          files.add(relative);
+        }
+      }
+      return files;
+    }
+    const files = await listFiles(outputDirectory);
+    const pages = [
+      'index.html',
+      'hello-world/index.html',
+      'tags/fixture/index.html',
+    ];
+
+    // (a) No same-site URL in the HTML is root-relative.
+    for (const page of pages) {
+      const html = await readFile(path.join(outputDirectory, page), 'utf8');
+      assert.doesNotMatch(
+        html,
+        /(?:href|src|action|poster)=["']\/(?!\/)/u,
+        `${page}: a root-relative attribute`,
+      );
+      assert.doesNotMatch(html, /url\(\s*["']?\/(?!\/)/u, `${page}: url(/`);
+      assert.doesNotMatch(
+        html,
+        /srcset=["'][^"']*(?:^|[\s,"'])\/(?!\/)/u,
+        `${page}: a root-relative srcset entry`,
+      );
+    }
+
+    // (b) Every same-site href/src resolves to a file in the artifact when the
+    // artifact is mounted at the public address and at another mount.
+    for (const mount of [
+      'https://example.com/blog/',
+      'https://example.github.io/repo/',
+    ]) {
+      const mountUrl = new URL(mount);
+      for (const page of pages) {
+        const html = await readFile(path.join(outputDirectory, page), 'utf8');
+        const pageUrl = new URL(page.replace(/index\.html$/u, ''), mount);
+        const references = [
+          ...html.matchAll(/\b(?:href|src)=["']([^"']*)["']/gu),
+        ].map((match) => match[1] ?? '');
+        let checked = 0;
+        for (const reference of references) {
+          if (reference === '' || reference.startsWith('#')) continue;
+          const resolved = new URL(reference, pageUrl);
+          if (!/^https?:$/u.test(resolved.protocol)) continue;
+          if (resolved.origin !== mountUrl.origin) continue;
+          assert.ok(
+            resolved.pathname.startsWith(mountUrl.pathname),
+            `${page} at ${mount}: ${reference} leaves the mount (${resolved.href})`,
+          );
+          const relative = decodeURIComponent(
+            resolved.pathname.slice(mountUrl.pathname.length),
+          );
+          const artifactPath =
+            relative.endsWith('/') || relative === ''
+              ? `${relative}index.html`
+              : relative;
+          assert.ok(
+            files.has(artifactPath),
+            `${page} at ${mount}: ${reference} -> ${artifactPath} is not in the artifact`,
+          );
+          checked += 1;
+        }
+        assert.ok(
+          checked >= 5,
+          `${page} at ${mount}: only ${checked} same-site references`,
+        );
+      }
+    }
+
+    // (c) Canonical URLs and the sitemap stay absolute on the public base.
+    const home = await readFile(
+      path.join(outputDirectory, 'index.html'),
+      'utf8',
+    );
+    assert.match(
+      home,
+      /<link rel="canonical" href="https:\/\/example\.com\/blog\/">/u,
+    );
+    const post = await readFile(
+      path.join(outputDirectory, 'hello-world/index.html'),
+      'utf8',
+    );
+    assert.match(
+      post,
+      /<link rel="canonical" href="https:\/\/example\.com\/blog\/hello-world\/">/u,
+    );
+    const sitemap = await readFile(
+      path.join(outputDirectory, 'sitemap.xml'),
+      'utf8',
+    );
+    const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
+      (match) => match[1] ?? '',
+    );
+    assert.ok(locations.length > 0);
+    for (const location of locations) {
+      assert.ok(
+        location.startsWith('https://example.com/blog/'),
+        `sitemap location ${location}`,
+      );
+    }
+    assert.ok(locations.includes('https://example.com/blog/hello-world/'));
+  } finally {
+    await cleanup();
+  }
+});

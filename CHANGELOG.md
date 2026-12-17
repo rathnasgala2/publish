@@ -10,6 +10,12 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.30.1 (exact pin): a site whose canonical base has a path and
+  whose `basePath` is `/` links every same-site URL document-relative, so it
+  works at its public address and at its origin; canonical, `og:`, JSON-LD,
+  sitemap and feeds stay absolute on the public base. The Minimal theme's
+  contents rail shares the article grid. The template contract is unchanged. The
+  end-to-end build test asserts this for a path site.
 - Serve template 4.30.0 and schemas 3.64.0 (exact pins): social-only share card
   text (`social.title`, `social.description`), a share link, one framed widget
   (`embed` with the publication's `embeds.allowedOrigins`) and AdSense auto ads
