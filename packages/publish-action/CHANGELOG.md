@@ -86,6 +86,8 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.31.0 (exact pin; a `pagebreak` fenced block shows one page at
+  a time in a post). Schemas stay 3.64.0. The peer range stays `^4.1.0`.
 - Serve template 4.30.3 (exact pin; a path site's 404 page admits the public
   origin in its own content security policy; the Minimal theme's contents rail
   starts beside the title or below a cover). Schemas stay 3.64.0. The peer range

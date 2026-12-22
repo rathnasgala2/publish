@@ -434,6 +434,22 @@ test(
             'value2: 9',
             '```',
             '',
+            'Page one text.',
+            '',
+            '```pagebreak',
+            '```',
+            '',
+            'Page two text.',
+            '',
+            '```pagebreak',
+            '```',
+            '',
+            'Page three text.',
+            '',
+            '```pagebreak',
+            'not empty',
+            '```',
+            '',
           ].join('\n'),
         );
       },
@@ -565,6 +581,33 @@ test(
           [...diagramPage.matchAll(/<figure\b[^>]*g-stats/gu)].length,
           1,
         );
+        // Template 4.31.0: two empty pagebreak fences become two markers and link
+        // the reader script (shipped in the site); a post with no fence does not
+        // link it; the feed entry carries the whole post with two rules; a pagebreak
+        // fence with a body stays an ordinary code block.
+        const built = (/** @type {string} */ name) =>
+          readFileSync(path.join(output, 'artifact', name), 'utf8');
+        assert.equal(figureOf('g-pagebreak').length, 2);
+        assert.match(
+          diagramPage,
+          /<script[^>]*src="[^"]*assets\/gala-pages-v1\.js"/u,
+        );
+        assert.match(built('assets/gala-pages-v1.js'), /\S/u);
+        assert.doesNotMatch(page, /gala-pages-v1\.js/u);
+        assert.doesNotMatch(page, /g-pagebreak/u);
+        assert.match(diagramPage, /<pre[^>]*>[\s\S]*?not empty/u);
+        const feedEntry = built('feed/atom.xml')
+          .split('<entry>')
+          .find((e) => e.includes('Page three text.'));
+        assert.ok(feedEntry);
+        for (const text of [
+          'Page one text.',
+          'Page two text.',
+          'Page three text.',
+        ]) {
+          assert.ok(feedEntry.includes(text));
+        }
+        assert.equal((feedEntry.match(/&lt;hr\b|<hr\b/gu) ?? []).length, 2);
       },
     );
   },

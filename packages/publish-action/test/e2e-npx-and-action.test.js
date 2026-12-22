@@ -654,6 +654,22 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
               'value2: 9',
               '```',
               '',
+              'Page one text.',
+              '',
+              '```pagebreak',
+              '```',
+              '',
+              'Page two text.',
+              '',
+              '```pagebreak',
+              '```',
+              '',
+              'Page three text.',
+              '',
+              '```pagebreak',
+              'not empty',
+              '```',
+              '',
             ]
           : []),
       ].join('\n');
@@ -867,6 +883,31 @@ test('listing pageSize, aiRights and a past deleteDate authored in the repositor
       [...withDiagram.matchAll(/<figure\b[^>]*g-stats/gu)].length,
       1,
     );
+    // Template 4.31.0: two empty pagebreak fences become two markers and link
+    // the reader script (shipped in the site); a post with no fence does not
+    // link it; the feed entry carries the whole post with two rules; a pagebreak
+    // fence with a body stays an ordinary code block.
+    assert.equal(figureOf('g-pagebreak').length, 2);
+    assert.match(
+      withDiagram,
+      /<script[^>]*src="[^"]*assets\/gala-pages-v1\.js"/u,
+    );
+    assert.match(await read('assets/gala-pages-v1.js'), /\S/u);
+    assert.doesNotMatch(withNote, /gala-pages-v1\.js/u);
+    assert.doesNotMatch(withNote, /g-pagebreak/u);
+    assert.match(withDiagram, /<pre[^>]*>[\s\S]*?not empty/u);
+    const feedEntry = (await read('feed/atom.xml'))
+      .split('<entry>')
+      .find((e) => e.includes('Page three text.'));
+    assert.ok(feedEntry);
+    for (const text of [
+      'Page one text.',
+      'Page two text.',
+      'Page three text.',
+    ]) {
+      assert.ok(feedEntry.includes(text));
+    }
+    assert.equal((feedEntry.match(/&lt;hr\b|<hr\b/gu) ?? []).length, 2);
     // Template 4.25.1: the scroll reveal never fades content (contrast below the fold).
     assert.doesNotMatch(
       await read('assets/gala-base-v1.css'),

@@ -10,6 +10,17 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.31.0 (exact pin; schemas stay 3.64.0): a `pagebreak` fenced
+  block with an empty body becomes an empty `figure.g-pagebreak` marker, a post
+  that holds one links the reader script `assets/gala-pages-v1.js` that shows
+  one page at a time, and feeds and email show a rule (`<hr>`) and carry the
+  whole post. The render-policy identity changes (new fence; sanitize-html
+  2.18.2); the template contract is unchanged. The end-to-end builds, including
+  the one through the network-disabled sandbox, assert two markers, the linked
+  script file, no script link on a post without a fence, two rules in the feed
+  entry, and that a `pagebreak` fence with a body stays an ordinary code block.
+  Dependency advisories: `domutils` 4.1.0 for every copy, `posthtml-parser`
+  0.13.2 under `posthtml@0.16.7` and `http-cache-semantics` 4.3.0 are overrides.
 - Serve template 4.30.3 (exact pin): on a site whose canonical base has a path
   and whose `basePath` is `/`, the 404 page's own content security policy admits
   the public origin for styles, scripts, images and fonts (connections only with

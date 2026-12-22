@@ -64,7 +64,7 @@
     "@cyclonedx/cyclonedx-npm": "6.0.1",
     "@eslint/js": "10.0.1",
     "@rathnasgala2/schemas": "3.64.0",
-    "@rathnasgala2/template": "4.30.3",
+    "@rathnasgala2/template": "4.31.0",
     "@rathnasgala2/theme-amaze": "4.2.2",
     "@rathnasgala2/theme-default": "4.2.1",
     "@rathnasgala2/theme-editorial": "4.2.2",
@@ -87,8 +87,13 @@
     "glob": "14.0.6",
     "minimatch": "11.0.10",
     "tar": "8.0.5",
+    "domutils": "4.1.0",
+    "posthtml@0.16.7": {
+      "posthtml-parser": "0.13.2"
+    },
     "dependency-cruiser@18.2.0": {
       "semver": "7.8.6"
-    }
+    },
+    "http-cache-semantics": "4.3.0"
   }
 }
