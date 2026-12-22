@@ -192,7 +192,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: rathnasgala2/user-template
-          ref: efa7227fae95d975a8615c9f5112cc5a0c61a669
+          ref: b99f2eb438e182438bb155f89c32ce5ff76f160e
           path: .siblings/user-template
           persist-credentials: false
 
