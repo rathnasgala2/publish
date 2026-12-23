@@ -12,10 +12,12 @@ import { spawnSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -36,7 +38,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // a workstation falls back to the adjacent repository, then to the fixture.
 const SIBLING_USER_TEMPLATE = path.join(ROOT, '.siblings/user-template');
 const ADJACENT_USER_TEMPLATE = path.resolve(ROOT, '../user-template');
-const PUBLICATION_SOURCE_ROOT = existsSync(SIBLING_USER_TEMPLATE)
+const PUBLICATION_SOURCE_CHOICE = existsSync(SIBLING_USER_TEMPLATE)
   ? SIBLING_USER_TEMPLATE
   : !process.env.WORKSPACE_ROOT && existsSync(ADJACENT_USER_TEMPLATE)
     ? ADJACENT_USER_TEMPLATE
@@ -44,6 +46,11 @@ const PUBLICATION_SOURCE_ROOT = existsSync(SIBLING_USER_TEMPLATE)
         ROOT,
         'packages/publish-action/test/fixtures/minimal-repository',
       );
+
+// The real directory, never a link to it: copying a linked directory makes a link, and the
+// "copy" the tests then change would be the checkout itself (this wrote test posts and a
+// Storybook lock into a developer's user-template checkout on 2026-12-22).
+const PUBLICATION_SOURCE_ROOT = realpathSync(PUBLICATION_SOURCE_CHOICE);
 
 const SANDBOX_IMAGE = String(
   readFileSync(path.join(ROOT, 'scripts/sandbox-build.sh'), 'utf8').match(
@@ -201,6 +208,11 @@ function buildPublication(customize, check) {
         return relative !== '.git' && !relative.startsWith(`.git${path.sep}`);
       },
     });
+    assert.equal(
+      lstatSync(generatedRepository).isSymbolicLink(),
+      false,
+      'the generated repository must be a copy, never a link to the source',
+    );
     publishContent(generatedRepository);
     customize(generatedRepository);
     assert.equal(
