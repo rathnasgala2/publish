@@ -26,7 +26,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import './stub-sharing-fetch.js';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { ACTIVE_DIGEST_PROFILES } from '@rathnasgala2/schemas/digest-profiles';
 
@@ -47,10 +47,7 @@ import {
   resolveSourceRevision,
 } from '../src/normalize/source-revision.js';
 import { SchemaValidationError } from '../src/schema.js';
-import {
-  TEMPLATE_ROOT,
-  currentRenderPolicyIdentity,
-} from '../src/template-bridge.js';
+import { currentRenderPolicyIdentity } from '../src/template-bridge.js';
 import { destinationCapabilitiesFromLock } from '../src/normalize/destination-capabilities.js';
 import { audioBytes } from './audio-bytes.js';
 import { imageBytes, sizedImageBytes } from './image-bytes.js';
@@ -5015,19 +5012,21 @@ test('newsletterTag and newsletterSubjectB pass validation and stay out of the b
 // --- Podcast feed: what intake lets through, the template accepts ---------
 
 /**
- * Run the template's own check of `publication.listen.podcast` on what intake
- * emitted: it must not refuse it.
+ * The renderer's check of `publication.listen.podcast` on what intake emitted.
+ * Template 4.32.0 deleted its own text rules (`withoutPodcast`); the build
+ * input schema (schemas 3.69.0) is the check now, so the emitted input must
+ * validate against it.
  *
- * @param {Record<string, unknown>} listen the emitted `publication.listen`
+ * @param {Record<string, any>} buildInput the emitted build input
  * @returns {Promise<void>} resolves once checked
  */
-async function assertTemplateAcceptsListen(listen) {
-  const { withoutPodcast } = await import(
-    pathToFileURL(path.join(TEMPLATE_ROOT, 'src/core/internal/podcast.js')).href
+async function assertTemplateAcceptsListen(buildInput) {
+  const { validateGalaDocument } = await import('../src/schema.js');
+  const result = validateGalaDocument(
+    'urn:gala:schema:build-input:2.0.0',
+    buildInput,
   );
-  if ('podcast' in listen) {
-    assert.doesNotThrow(() => withoutPodcast(listen));
-  }
+  assert.equal(result.valid, true, JSON.stringify(result.diagnostics));
 }
 
 /** @type {[string, Record<string, string>][]} */
@@ -5049,7 +5048,7 @@ const TEXT_PROBLEMS = [
   ['a description of blanks', { description: '   ' }],
 ];
 for (const [label, podcast] of TEXT_PROBLEMS) {
-  test(`a podcast with ${label} (the schema allows it, the template refuses it) is left out with a warning, so the build does not fail closed`, async () => {
+  test(`a podcast with ${label} (the schema allows it; intake still leaves it out, as it did when the template refused it) is left out with a warning, so the build does not fail closed`, async () => {
     const { dir, cleanup } = await mutableFixtureCopy();
     try {
       const cover = sizedImageBytes('png', 1400, 1400);
@@ -5066,7 +5065,7 @@ for (const [label, podcast] of TEXT_PROBLEMS) {
       for (const value of Object.values(podcast)) {
         assert.equal(echoed.includes(String(value)), false);
       }
-      await assertTemplateAcceptsListen(buildInput.publication.listen);
+      await assertTemplateAcceptsListen(buildInput);
       // Switched off, the member is left out without a warning: the template
       // checks it whether or not the feed is on.
       const off = await buildWithPodcast(
@@ -5095,7 +5094,7 @@ test('every podcast intake emits is accepted by the template check, in each comb
             { enabled: listenOn, podcast: { ...PODCAST, enabled: podcastOn } },
             file,
           );
-          await assertTemplateAcceptsListen(buildInput.publication.listen);
+          await assertTemplateAcceptsListen(buildInput);
         }
       }
     }
