@@ -71,7 +71,12 @@ import { readFile, lstat } from 'node:fs/promises';
 import path from 'node:path';
 
 import { validateGalaDocument } from './schema.js';
-import { findThemeCatalogEntry, THEME_CATALOG } from './theme-catalog.js';
+import {
+  findThemeCatalogEntry,
+  requireTemplateForTheme,
+  THEME_CATALOG,
+} from './theme-catalog.js';
+import { TEMPLATE_ROOT } from './template-bridge.js';
 import { resolveWorkspaceSibling } from './workspace-siblings.js';
 
 const THEME_CONTRACT_SCHEMA_ID = 'urn:gala:schema:theme-contract:2.0.0';
@@ -319,6 +324,28 @@ export async function resolveThemeDirectory({
         ),
       ],
     );
+  }
+  // A theme with a renderer floor (Storybook: template 4.32.0) is never handed
+  // to a renderer that cannot draw it. This checks the renderer this build
+  // actually loads (its own package.json); intake checks the lock's claim.
+  const installedTemplate = await readJsonOrFail(
+    path.join(TEMPLATE_ROOT, 'package.json'),
+    'THEME_TEMPLATE_UNREADABLE',
+  );
+  try {
+    requireTemplateForTheme(
+      theme.package,
+      installedTemplate.version,
+      'THEME_TEMPLATE_TOO_OLD',
+    );
+  } catch (tooOld) {
+    const detail = /** @type {Error} */ (tooOld).message;
+    throw new ThemeResolutionError(detail, [
+      themeFinding('THEME_TEMPLATE_TOO_OLD', detail, {
+        themePackage: theme.package,
+        installedTemplateVersion: installedTemplate.version,
+      }),
+    ]);
   }
   const themeSlug = /** @type {string} */ (match[1]);
 

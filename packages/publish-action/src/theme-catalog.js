@@ -91,7 +91,81 @@ export const THEME_CATALOG = Object.freeze([
     contractVersion: '4.1.0',
     compatibleWith: '^4.0.0',
   }),
+  Object.freeze({
+    package: '@rathnasgala2/theme-storybook',
+    version: '4.2.0',
+    integrity:
+      'sha256:9d85a5b371531ad6d79ba3e920ef14e4a680598a3f12760ab09da3f257e8945d',
+    registry: THEME_REGISTRY,
+    contractVersion: '4.1.0',
+    compatibleWith: '^4.0.0',
+  }),
 ]);
+
+/**
+ * The oldest renderer (`@rathnasgala2/template`) that can draw a theme whose
+ * page composition older renderers do not know. A theme's own `templateRange`
+ * (`^4.4.0` for Storybook) does not protect here: the styling contract did not
+ * change, so an older renderer accepts the theme's files and silently draws an
+ * ordinary site. Only themes listed here carry a floor; every other theme is
+ * drawn by any renderer its `templateRange` admits.
+ *
+ * Storybook has no older release and no older-contract row, so this floor is
+ * the only renderer guard it needs. The table is separate from
+ * {@link THEME_CATALOG} on purpose: a lock's `theme` block must equal a
+ * catalog row member for member, so the floor cannot be a row member.
+ *
+ * @type {Readonly<Record<string, string>>}
+ */
+export const THEME_TEMPLATE_FLOORS = Object.freeze({
+  '@rathnasgala2/theme-storybook': '4.32.0',
+});
+
+/**
+ * @param {string} version an exact `major.minor.patch`
+ * @returns {number[] | undefined} its three numbers, or undefined if malformed
+ */
+function versionParts(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/u.exec(version);
+  return match === null ? undefined : match.slice(1).map(Number);
+}
+
+/**
+ * Refuse a renderer older than the theme's floor, or one whose version is not
+ * an exact `major.minor.patch`. A theme without a floor always passes.
+ *
+ * @param {string} themePackage the selected theme package name
+ * @param {unknown} templateVersion the renderer version the build uses
+ * @param {string} diagnosticPrefix stable caller-specific error prefix
+ * @returns {void}
+ */
+export function requireTemplateForTheme(
+  themePackage,
+  templateVersion,
+  diagnosticPrefix,
+) {
+  const floor = THEME_TEMPLATE_FLOORS[themePackage];
+  if (floor === undefined) {
+    return;
+  }
+  const have =
+    typeof templateVersion === 'string'
+      ? versionParts(templateVersion)
+      : undefined;
+  const need = versionParts(floor) ?? [];
+  const atLeast =
+    have !== undefined &&
+    have.length === 3 &&
+    need.length === 3 &&
+    (have[0] ?? 0) === (need[0] ?? 0) &&
+    ((have[1] ?? 0) > (need[1] ?? 0) ||
+      ((have[1] ?? 0) === (need[1] ?? 0) && (have[2] ?? 0) >= (need[2] ?? 0)));
+  if (!atLeast) {
+    throw new Error(
+      `${diagnosticPrefix}: ${themePackage} needs template ${floor} or newer (same major) to draw its pages, but the renderer is ${String(templateVersion)}`,
+    );
+  }
+}
 
 /**
  * @param {string} packageName a theme package name

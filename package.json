@@ -63,8 +63,8 @@
   "devDependencies": {
     "@cyclonedx/cyclonedx-npm": "6.0.1",
     "@eslint/js": "10.0.1",
-    "@rathnasgala2/schemas": "3.64.0",
-    "@rathnasgala2/template": "4.31.0",
+    "@rathnasgala2/schemas": "3.69.0",
+    "@rathnasgala2/template": "4.32.0",
     "@rathnasgala2/theme-amaze": "4.2.2",
     "@rathnasgala2/theme-default": "4.2.1",
     "@rathnasgala2/theme-editorial": "4.2.2",

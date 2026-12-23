@@ -249,7 +249,11 @@ import { destinationCapabilitiesFromLock } from './destination-capabilities.js';
 import { resolveBuildEpoch, resolveSourceRevision } from './source-revision.js';
 import { parseConstrainedYamlFrontmatter } from './frontmatter.js';
 import { REPOSITORY_ROOT_DOMAIN } from '../constants.js';
-import { requireThemeArtifact, themePackageNameOf } from '../theme-catalog.js';
+import {
+  requireTemplateForTheme,
+  requireThemeArtifact,
+  themePackageNameOf,
+} from '../theme-catalog.js';
 import {
   findFileBlockSources,
   findImageSources,
@@ -1203,6 +1207,25 @@ export async function buildBuildInputFromRepository({
     throw new RepositoryIntakeError(detail, [
       sourceFinding('LOCK_THEME_IDENTITY_INVALID', detail, {
         themePackage: lock.document.theme?.package,
+      }),
+    ]);
+  }
+  // A theme with a renderer floor (Storybook needs template 4.32.0) is refused
+  // before any build when the lock names an older renderer: the theme's own
+  // templateRange does not protect, so an older renderer would draw it as an
+  // ordinary site.
+  try {
+    requireTemplateForTheme(
+      String(lock.document.theme.package),
+      lock.document.template?.version,
+      'LOCK_THEME_TEMPLATE_TOO_OLD',
+    );
+  } catch (tooOld) {
+    const detail = /** @type {Error} */ (tooOld).message;
+    throw new RepositoryIntakeError(detail, [
+      sourceFinding('LOCK_THEME_TEMPLATE_TOO_OLD', detail, {
+        themePackage: lock.document.theme.package,
+        templateVersion: lock.document.template?.version,
       }),
     ]);
   }
