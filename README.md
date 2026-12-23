@@ -41,10 +41,16 @@ npm ci
 npm run verify
 ```
 
-Schemas 3.64.0, template 4.31.0 and the six generation-4 themes (four at 4.2.1,
-`theme-amaze` and `theme-editorial` at 4.2.2) are installed from the public npm
-registry at exact versions; the lockfile carries their integrity.
-`THEME_CATALOG` records each theme tarball's registry SHA-256.
+Schemas 3.69.0, template 4.32.0 and the generation-4 themes (four at 4.2.1,
+`theme-amaze` and `theme-editorial` at 4.2.2, `theme-storybook` at 4.2.0) are
+installed from the public npm registry at exact versions; the lockfile carries
+their integrity. `THEME_CATALOG` records each theme tarball's registry SHA-256.
+Storybook needs template 4.32.0 or newer (`THEME_TEMPLATE_FLOORS`): a lock that
+names an older renderer, or an older installed renderer, is refused before any
+build. Until `theme-storybook` 4.2.0 is published, its root devDependency pin
+and lock entry are not yet in this branch's `package.json` and lock (the catalog
+row is), so `theme-catalog.test.js` "every catalog row names a registry release
+the lockfile resolves" fails until they are.
 
 ### Page count, size check and the page-loss guard
 

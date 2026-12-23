@@ -86,6 +86,12 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.32.0 and schemas 3.69.0 (exact pins) and the Storybook theme
+  (`THEME_CATALOG` row `@rathnasgala2/theme-storybook` 4.2.0). A theme can carry
+  a renderer floor (`THEME_TEMPLATE_FLOORS`, `requireTemplateForTheme`):
+  Storybook needs template 4.32.0, enforced at intake
+  (`LOCK_THEME_TEMPLATE_TOO_OLD`) and in `resolveThemeDirectory`
+  (`THEME_TEMPLATE_TOO_OLD`). The peer range stays `^4.1.0`.
 - Serve template 4.31.0 (exact pin; a `pagebreak` fenced block shows one page at
   a time in a post). Schemas stay 3.64.0. The peer range stays `^4.1.0`.
 - Serve template 4.30.3 (exact pin; a path site's 404 page admits the public

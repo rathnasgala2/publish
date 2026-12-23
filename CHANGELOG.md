@@ -10,6 +10,27 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.32.0 and schemas 3.69.0 (exact pins) and add the Storybook
+  theme to the theme catalog (`@rathnasgala2/theme-storybook` 4.2.0, contract
+  4.1.0, an e-reader view: a library home and a book reading view). Schemas move
+  because 3.64.0 does not know the theme: the lock, build input, artifact
+  manifest, deployment intent and receipt name the theme package from 3.69.0 on.
+  Template 4.32.0 is the first renderer that draws the `reader` composition, and
+  it deletes its forward-compatibility step, so the schema's own limits now
+  apply at render time; intake already validated the authored documents against
+  the same limits, so no site that built before stops building
+  (`renderer-schema-limits.test.js` records each case, and two cases where
+  intake is looser than the renderer's own checks: two recommendations with one
+  address and a recommendation day that does not exist). The theme's
+  `templateRange` (`^4.4.0`) does not keep an older renderer from accepting it,
+  so a theme can carry a renderer floor (`THEME_TEMPLATE_FLOORS`, Storybook
+  4.32.0): intake refuses a lock that names an older renderer with
+  `LOCK_THEME_TEMPLATE_TOO_OLD`, and theme resolution refuses an installed
+  renderer older than the floor with `THEME_TEMPLATE_TOO_OLD`, both before any
+  build. The end-to-end builds, including the one through the network-less
+  sandbox, assert the library home, the book article, the reader scripts,
+  stylesheet and Literata fonts in the output and the manifest, and that a site
+  on another theme links none of them.
 - Serve template 4.31.0 (exact pin; schemas stay 3.64.0): a `pagebreak` fenced
   block with an empty body becomes an empty `figure.g-pagebreak` marker, a post
   that holds one links the reader script `assets/gala-pages-v1.js` that shows
