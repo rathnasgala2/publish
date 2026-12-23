@@ -13,12 +13,13 @@
  *   repositoryDirectory: string,
  *   theme: {package: string, version: string, integrity: string, registry: string},
  *   env?: NodeJS.ProcessEnv,
+ *   templateRoot?: string,
  * }} options the author repository directory, the lock-pinned theme
- *   identity (`buildInput.packages.theme`), and the process environment
- *   (injectable for tests)
+ *   identity (`buildInput.packages.theme`), the process environment and the
+ *   renderer package directory (both injectable for tests)
  * @returns {Promise<string>} the absolute, verified theme package directory
  */
-export function resolveThemeDirectory({ repositoryDirectory, theme, env, }: {
+export function resolveThemeDirectory({ repositoryDirectory, theme, env, templateRoot, }: {
     repositoryDirectory: string;
     theme: {
         package: string;
@@ -27,6 +28,7 @@ export function resolveThemeDirectory({ repositoryDirectory, theme, env, }: {
         registry: string;
     };
     env?: NodeJS.ProcessEnv;
+    templateRoot?: string;
 }): Promise<string>;
 /**
  * A typed theme-resolution failure: no candidate directory could be found

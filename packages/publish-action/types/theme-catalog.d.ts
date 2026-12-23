@@ -1,4 +1,14 @@
 /**
+ * Refuse a renderer older than the theme's floor, or one whose version is not
+ * an exact `major.minor.patch`. A theme without a floor always passes.
+ *
+ * @param {string} themePackage the selected theme package name
+ * @param {unknown} templateVersion the renderer version the build uses
+ * @param {string} diagnosticPrefix stable caller-specific error prefix
+ * @returns {void}
+ */
+export function requireTemplateForTheme(themePackage: string, templateVersion: unknown, diagnosticPrefix: string): void;
+/**
  * @param {string} packageName a theme package name
  * @returns {ThemeCatalogEntry | undefined} its catalog entry, if shipped
  */
@@ -55,6 +65,22 @@ export const THEME_REGISTRY: "https://registry.npmjs.org/";
  */
 /** @type {readonly ThemeCatalogEntry[]} */
 export const THEME_CATALOG: readonly ThemeCatalogEntry[];
+/**
+ * The oldest renderer (`@rathnasgala2/template`) that can draw a theme whose
+ * page composition older renderers do not know. A theme's own `templateRange`
+ * (`^4.4.0` for Storybook) does not protect here: the styling contract did not
+ * change, so an older renderer accepts the theme's files and silently draws an
+ * ordinary site. Only themes listed here carry a floor; every other theme is
+ * drawn by any renderer its `templateRange` admits.
+ *
+ * Storybook has no older release and no older-contract row, so this floor is
+ * the only renderer guard it needs. The table is separate from
+ * {@link THEME_CATALOG} on purpose: a lock's `theme` block must equal a
+ * catalog row member for member, so the floor cannot be a row member.
+ *
+ * @type {Readonly<Record<string, string>>}
+ */
+export const THEME_TEMPLATE_FLOORS: Readonly<Record<string, string>>;
 export type ThemeCatalogEntry = {
     /**
      * npm package name
