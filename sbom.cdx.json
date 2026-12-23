@@ -635,6 +635,45 @@
     },
     {
       "type": "library",
+      "name": "theme-storybook",
+      "group": "@rathnasgala2",
+      "version": "4.2.0",
+      "bom-ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-storybook@4.2.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40rathnasgala2/theme-storybook@4.2.0",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@rathnasgala2/theme-storybook/-/theme-storybook-4.2.0.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "110fef8edf40357ad7f180a4c68d740e78fc62e89c74fbd3b6c6fb04b6b9240b430b94f1fa39973ae99ca4f8a1271b79ea66854fff67ad9df2a2f2676ede584d"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@rathnasgala2/theme-storybook"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "theme-zebra",
       "group": "@rathnasgala2",
       "version": "4.2.1",
@@ -16829,6 +16868,7 @@
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-editorial@4.2.2",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-flashy@4.2.1",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-minimal@4.2.1",
+        "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-storybook@4.2.0",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-zebra@4.2.1",
         "@rathnasgala2/publish-workspace@0.0.0|@types/node@24.13.4",
         "@rathnasgala2/publish-workspace@0.0.0|ajv@8.20.0",
@@ -16954,6 +16994,9 @@
     },
     {
       "ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-minimal@4.2.1"
+    },
+    {
+      "ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-storybook@4.2.0"
     },
     {
       "ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-zebra@4.2.1"
