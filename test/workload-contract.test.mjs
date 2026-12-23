@@ -382,6 +382,7 @@ test('the request-side rebuildRecord (2.9.0) declares the retained record’s me
     '@rathnasgala2/theme-editorial',
     '@rathnasgala2/theme-flashy',
     '@rathnasgala2/theme-minimal',
+    '@rathnasgala2/theme-storybook',
     '@rathnasgala2/theme-zebra',
   ]);
   assert.deepEqual(

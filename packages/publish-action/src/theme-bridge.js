@@ -275,15 +275,17 @@ async function verifyThemeDirectory(themeDirectory, theme, catalogEntry) {
  *   repositoryDirectory: string,
  *   theme: {package: string, version: string, integrity: string, registry: string},
  *   env?: NodeJS.ProcessEnv,
+ *   templateRoot?: string,
  * }} options the author repository directory, the lock-pinned theme
- *   identity (`buildInput.packages.theme`), and the process environment
- *   (injectable for tests)
+ *   identity (`buildInput.packages.theme`), the process environment and the
+ *   renderer package directory (both injectable for tests)
  * @returns {Promise<string>} the absolute, verified theme package directory
  */
 export async function resolveThemeDirectory({
   repositoryDirectory,
   theme,
   env = process.env,
+  templateRoot = TEMPLATE_ROOT,
 }) {
   const match = THEME_PACKAGE_NAME_PATTERN.exec(theme.package);
   if (!match) {
@@ -329,7 +331,7 @@ export async function resolveThemeDirectory({
   // to a renderer that cannot draw it. This checks the renderer this build
   // actually loads (its own package.json); intake checks the lock's claim.
   const installedTemplate = await readJsonOrFail(
-    path.join(TEMPLATE_ROOT, 'package.json'),
+    path.join(templateRoot, 'package.json'),
     'THEME_TEMPLATE_UNREADABLE',
   );
   try {

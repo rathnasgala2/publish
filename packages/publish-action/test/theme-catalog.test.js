@@ -28,13 +28,17 @@ process.env.WORKSPACE_ROOT = WORKSPACE_ROOT;
 const {
   THEME_CATALOG,
   findThemeCatalogEntry,
+  requireTemplateForTheme,
   requireThemeArtifact,
   themePackageNameOf,
+  THEME_TEMPLATE_FLOORS,
 } = await import('../src/theme-catalog.js');
 const { ACTIVE_DIGEST_PROFILES } =
   await import('@rathnasgala2/schemas/digest-profiles');
 const LOCK_DIGEST_PROFILE = /** @type {any} */ (ACTIVE_DIGEST_PROFILES.lock);
 const { runBuild } = await import('../src/commands/build.js');
+const { resolveThemeDirectory, ThemeResolutionError } =
+  await import('../src/theme-bridge.js');
 const { buildBuildInputFromRepository, RepositoryIntakeError } =
   await import('../src/normalize/repository-intake.js');
 
@@ -116,13 +120,14 @@ function admitsInstalledTemplate(range) {
   );
 }
 
-test('the catalog is exactly the six registry generation-4 theme packages', async () => {
+test('the catalog is exactly the seven registry generation-4 theme packages', async () => {
   assert.deepEqual(THEME_CATALOG.map((entry) => entry.package).sort(), [
     '@rathnasgala2/theme-amaze',
     '@rathnasgala2/theme-default',
     '@rathnasgala2/theme-editorial',
     '@rathnasgala2/theme-flashy',
     '@rathnasgala2/theme-minimal',
+    '@rathnasgala2/theme-storybook',
     '@rathnasgala2/theme-zebra',
   ]);
   for (const entry of THEME_CATALOG) {
@@ -357,5 +362,138 @@ test('intake rejects a lockDigest that does not authenticate the complete lock',
     );
   } finally {
     await cleanup();
+  }
+});
+
+const STORYBOOK = '@rathnasgala2/theme-storybook';
+
+test('Storybook alone carries a renderer floor, and it is template 4.32.0 (the first renderer that draws the reader composition)', () => {
+  assert.deepEqual(THEME_TEMPLATE_FLOORS, { [STORYBOOK]: '4.32.0' });
+  for (const entry of THEME_CATALOG) {
+    // No theme row carries a floor member; the lock row stays the six members.
+    assert.equal(Object.keys(entry).length, 6);
+  }
+});
+
+test('requireTemplateForTheme refuses a renderer below the floor, another major and a malformed version, and passes at or above it', () => {
+  for (const older of ['4.31.0', '4.31.9', '4.0.0', '3.99.0', '5.0.0', '4.32', 'x', undefined, 4.32]) {
+    assert.throws(
+      () => requireTemplateForTheme(STORYBOOK, older, 'TEST_FLOOR'),
+      /TEST_FLOOR: @rathnasgala2\/theme-storybook needs template 4\.32\.0 or newer/u,
+      String(older),
+    );
+  }
+  for (const fine of ['4.32.0', '4.32.1', '4.33.0', '4.100.0']) {
+    requireTemplateForTheme(STORYBOOK, fine, 'TEST_FLOOR');
+  }
+  // A theme without a floor is never refused, whatever the renderer.
+  requireTemplateForTheme(FIXTURE_THEME, '4.4.0', 'TEST_FLOOR');
+  requireTemplateForTheme(FIXTURE_THEME, undefined, 'TEST_FLOOR');
+});
+
+test('intake refuses a Storybook lock that names a renderer older than 4.32.0, before any build, and admits 4.32.0 and any other theme on 4.31.0', async () => {
+  for (const [themePackage, templateVersion, refused] of /** @type {const} */ ([
+    [STORYBOOK, '4.31.0', true],
+    [STORYBOOK, '4.4.0', true],
+    [STORYBOOK, '4.32.0', false],
+    [FIXTURE_THEME, '4.31.0', false],
+  ])) {
+    const { dir, cleanup } = await fixtureSelecting(
+      themePackage,
+      themePackage,
+    );
+    try {
+      await editJson(dir, 'gala.lock.json', (lock) => {
+        lock.template.version = templateVersion;
+        lock.lockDigest = LOCK_DIGEST_PROFILE.digest(lock);
+      });
+      if (refused) {
+        await assert.rejects(
+          buildBuildInputFromRepository({ repositoryDirectory: dir }),
+          (/** @type {any} */ error) => {
+            assert.ok(error instanceof RepositoryIntakeError);
+            assert.equal(error.findings[0].code, 'LOCK_THEME_TEMPLATE_TOO_OLD');
+            assert.match(error.message, /needs template 4\.32\.0 or newer/u);
+            assert.equal(error.findings[0].evidence.templateVersion, templateVersion);
+            return true;
+          },
+          `${themePackage} ${templateVersion}`,
+        );
+        const out = await mkdtemp(path.join(tmpdir(), 'gala-theme-out-'));
+        try {
+          const result = await runBuild({
+            repositoryDirectory: dir,
+            outputDirectory: path.join(out, 'output'),
+            workDirectory: path.join(out, 'work'),
+          });
+          assert.notEqual(result.resultCode, 'SUCCESS');
+          assert.equal(
+            /** @type {any} */ (result.findings[0]).code,
+            'LOCK_THEME_TEMPLATE_TOO_OLD',
+          );
+        } finally {
+          await rm(out, { recursive: true, force: true });
+        }
+      } else {
+        await buildBuildInputFromRepository({ repositoryDirectory: dir });
+      }
+    } finally {
+      await cleanup();
+    }
+  }
+});
+
+test('theme resolution refuses a Storybook theme when the renderer this build loads is older than 4.32.0, and resolves it at 4.32.0', async () => {
+  const storybook = /** @type {any} */ (findThemeCatalogEntry(STORYBOOK));
+  const templateRoot = await mkdtemp(path.join(tmpdir(), 'gala-template-'));
+  const repositoryDirectory = await mkdtemp(
+    path.join(tmpdir(), 'gala-theme-repo-'),
+  );
+  try {
+    await writeFile(
+      path.join(templateRoot, 'package.json'),
+      JSON.stringify({ name: '@rathnasgala2/template', version: '4.31.0' }),
+    );
+    await assert.rejects(
+      resolveThemeDirectory({
+        repositoryDirectory,
+        theme: storybook,
+        templateRoot,
+      }),
+      (/** @type {any} */ error) => {
+        assert.ok(error instanceof ThemeResolutionError);
+        assert.equal(error.findings[0].code, 'THEME_TEMPLATE_TOO_OLD');
+        assert.equal(
+          error.findings[0].evidence.installedTemplateVersion,
+          '4.31.0',
+        );
+        return true;
+      },
+    );
+    // Another theme resolves under the same old renderer.
+    const other = /** @type {any} */ (findThemeCatalogEntry(FIXTURE_THEME));
+    assert.match(
+      await resolveThemeDirectory({
+        repositoryDirectory,
+        theme: other,
+        templateRoot,
+      }),
+      /theme-default$/u,
+    );
+    await writeFile(
+      path.join(templateRoot, 'package.json'),
+      JSON.stringify({ name: '@rathnasgala2/template', version: '4.32.0' }),
+    );
+    assert.match(
+      await resolveThemeDirectory({
+        repositoryDirectory,
+        theme: storybook,
+        templateRoot,
+      }),
+      /theme-storybook$/u,
+    );
+  } finally {
+    await rm(templateRoot, { recursive: true, force: true });
+    await rm(repositoryDirectory, { recursive: true, force: true });
   }
 });
