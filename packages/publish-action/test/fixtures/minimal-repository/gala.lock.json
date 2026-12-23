@@ -19,7 +19,7 @@
   },
   "template": {
     "package": "@rathnasgala2/template",
-    "version": "4.32.0",
+    "version": "4.32.1",
     "integrity": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
     "registry": "https://local-development.invalid/rathnasgala2/",
     "contractVersion": "4.0.0",
@@ -70,5 +70,5 @@
   ],
   "dependencies": [],
   "dependencyDag": [],
-  "lockDigest": "sha256:569018c99b43e8bc8bfdd68ba7e59a880ccb7799ef103d737a898ba88da5ffc8"
+  "lockDigest": "sha256:0c558a30980b879f3732ef6be3e6cee364e858c268f49c3c8f9c89a5314bf6fa"
 }
