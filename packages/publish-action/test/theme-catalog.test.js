@@ -419,10 +419,13 @@ test('intake refuses a Storybook lock that names a renderer older than 4.32.0, b
           buildBuildInputFromRepository({ repositoryDirectory: dir }),
           (/** @type {any} */ error) => {
             assert.ok(error instanceof RepositoryIntakeError);
-            assert.equal(error.findings[0].code, 'LOCK_THEME_TEMPLATE_TOO_OLD');
+            assert.equal(
+              /** @type {any} */ (error.findings[0]).code,
+              'LOCK_THEME_TEMPLATE_TOO_OLD',
+            );
             assert.match(error.message, /needs template 4\.32\.0 or newer/u);
             assert.equal(
-              error.findings[0].evidence.templateVersion,
+              /** @type {any} */ (error.findings[0]).evidence.templateVersion,
               templateVersion,
             );
             return true;
@@ -472,9 +475,13 @@ test('theme resolution refuses a Storybook theme when the renderer this build lo
       }),
       (/** @type {any} */ error) => {
         assert.ok(error instanceof ThemeResolutionError);
-        assert.equal(error.findings[0].code, 'THEME_TEMPLATE_TOO_OLD');
         assert.equal(
-          error.findings[0].evidence.installedTemplateVersion,
+          /** @type {any} */ (error.findings[0]).code,
+          'THEME_TEMPLATE_TOO_OLD',
+        );
+        assert.equal(
+          /** @type {any} */ (error.findings[0]).evidence
+            .installedTemplateVersion,
           '4.31.0',
         );
         return true;

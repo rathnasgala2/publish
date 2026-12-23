@@ -90,10 +90,13 @@ const publication = (edit) => async (dir) => {
   await writeJson(file, document);
 };
 
-/** @param {unknown[]} recommendations the list @returns {(dir: string) => Promise<void>} the edit */
-const recommendations = (recommendations) =>
+/**
+ * @param {unknown[]} list the recommendations
+ * @returns {(dir: string) => Promise<void>} the edit
+ */
+const recommendations = (list) =>
   publication((document) => {
-    document.recommendations = recommendations;
+    document.recommendations = list;
   });
 
 const ADS = {
