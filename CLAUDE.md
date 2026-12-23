@@ -104,8 +104,7 @@ control-plane key.
 `@rathnasgala2/schemas@3.69.0` is consumed from the public npm registry (exact
 pin, no range). Template 4.32.0 and the seven generation-4 themes (four at
 4.2.1; `theme-amaze` and `theme-editorial` at 4.2.2; `theme-storybook` at 4.2.0,
-which needs template 4.32.0 or newer; its devDependency pin joins the others
-once the package is published) are root devDependencies at exact registry
+which needs template 4.32.0 or newer) are root devDependencies at exact registry
 versions; no sibling checkout is part of installation. No schema is re-authored
 here. Protocol payloads are validated with the package's exported
 `validateGalaDocument(schemaId, value)` against
