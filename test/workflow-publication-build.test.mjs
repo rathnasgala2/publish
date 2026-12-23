@@ -26,6 +26,9 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import YAML from 'yaml';
 
+import { ACTIVE_DIGEST_PROFILES } from '@rathnasgala2/schemas/digest-profiles';
+
+import { THEME_CATALOG } from '../packages/publish-action/src/theme-catalog.js';
 import { carrierDigest } from '../scripts/workflow/carrier.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -806,6 +809,113 @@ test(
           ['PODCAST_COVER_UNUSABLE'],
         );
       },
+    );
+  },
+);
+
+/**
+ * Make the generated repository a Storybook site: its lock names the Storybook
+ * catalog row and the renderer that draws it, and its appearance selects it.
+ *
+ * @param {string} repository generated publication repository
+ * @param {string} templateVersion the renderer version the lock names
+ */
+function selectStorybook(repository, templateVersion) {
+  const lockFile = path.join(repository, 'gala.lock.json');
+  const lock = JSON.parse(readFileSync(lockFile, 'utf8'));
+  lock.theme = {
+    ...THEME_CATALOG.find(
+      (entry) => entry.package === '@rathnasgala2/theme-storybook',
+    ),
+  };
+  lock.template.version = templateVersion;
+  lock.lockDigest = /** @type {any} */ (ACTIVE_DIGEST_PROFILES.lock).digest(
+    lock,
+  );
+  writeFileSync(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
+  const repositoryDocument = JSON.parse(
+    readFileSync(path.join(repository, 'gala/repository.json'), 'utf8'),
+  );
+  const appearanceFile = path.join(repository, repositoryDocument.appearance);
+  const appearance = JSON.parse(readFileSync(appearanceFile, 'utf8'));
+  appearance.theme = '@rathnasgala2/theme-storybook@^4.0.0';
+  writeFileSync(appearanceFile, `${JSON.stringify(appearance, null, 2)}\n`);
+}
+
+test(
+  'a Storybook site builds the library home, the book article, the reader assets and the fonts through the production sandbox command',
+  { skip: SKIP },
+  () => {
+    buildPublication(
+      (repository) => selectStorybook(repository, '4.32.0'),
+      ({ output, repository }) => {
+        const manifest = JSON.parse(
+          readFileSync(
+            path.join(output, 'work/artifact-manifest.json'),
+            'utf8',
+          ),
+        );
+        const home = readFileSync(
+          path.join(output, 'artifact/index.html'),
+          'utf8',
+        );
+        assert.match(home, /data-gala-home-layout="library"/u);
+        assert.match(home, /\bdata-gala-library\b/u);
+        assert.match(
+          home,
+          /<script src="\/assets\/gala-library-v1\.js" defer/u,
+        );
+        const articlePath = existsSync(
+          path.join(repository, 'gala/theme-pages/about.md'),
+        )
+          ? 'about/index.html'
+          : 'hello-world/index.html';
+        const article = readFileSync(
+          path.join(output, 'artifact', articlePath),
+          'utf8',
+        );
+        assert.match(article, /data-gala-article-layout="book"/u);
+        assert.match(
+          article,
+          /<script src="\/assets\/gala-reader-v1\.js" defer/u,
+        );
+        assert.match(article, /href="\/assets\/gala-reader-v1\.css"/u);
+        const listed = manifest.assets.map(
+          (/** @type {any} */ asset) => asset.path,
+        );
+        for (const asset of [
+          'assets/gala-library-v1.js',
+          'assets/gala-reader-v1.js',
+          'assets/gala-reader-v1.css',
+          'assets/fonts/literata-latin-400-normal-v1.woff2',
+          'assets/fonts/literata-latin-700-italic-v1.woff2',
+        ]) {
+          assert.ok(listed.includes(asset), `${asset} is in the manifest`);
+          assert.ok(
+            existsSync(path.join(output, 'artifact', asset)),
+            `${asset} is in the output`,
+          );
+        }
+        assert.equal(
+          manifest.composition.theme.package,
+          '@rathnasgala2/theme-storybook',
+        );
+      },
+    );
+  },
+);
+
+test(
+  'a Storybook lock that names a renderer older than 4.32.0 is refused in the production sandbox before anything is built',
+  { skip: SKIP },
+  () => {
+    assert.throws(
+      () =>
+        buildPublication(
+          (repository) => selectStorybook(repository, '4.31.0'),
+          () => assert.fail('no build may run'),
+        ),
+      /LOCK_THEME_TEMPLATE_TOO_OLD/u,
     );
   },
 );

@@ -376,7 +376,17 @@ test('Storybook alone carries a renderer floor, and it is template 4.32.0 (the f
 });
 
 test('requireTemplateForTheme refuses a renderer below the floor, another major and a malformed version, and passes at or above it', () => {
-  for (const older of ['4.31.0', '4.31.9', '4.0.0', '3.99.0', '5.0.0', '4.32', 'x', undefined, 4.32]) {
+  for (const older of [
+    '4.31.0',
+    '4.31.9',
+    '4.0.0',
+    '3.99.0',
+    '5.0.0',
+    '4.32',
+    'x',
+    undefined,
+    4.32,
+  ]) {
     assert.throws(
       () => requireTemplateForTheme(STORYBOOK, older, 'TEST_FLOOR'),
       /TEST_FLOOR: @rathnasgala2\/theme-storybook needs template 4\.32\.0 or newer/u,
@@ -398,10 +408,7 @@ test('intake refuses a Storybook lock that names a renderer older than 4.32.0, b
     [STORYBOOK, '4.32.0', false],
     [FIXTURE_THEME, '4.31.0', false],
   ])) {
-    const { dir, cleanup } = await fixtureSelecting(
-      themePackage,
-      themePackage,
-    );
+    const { dir, cleanup } = await fixtureSelecting(themePackage, themePackage);
     try {
       await editJson(dir, 'gala.lock.json', (lock) => {
         lock.template.version = templateVersion;
@@ -414,7 +421,10 @@ test('intake refuses a Storybook lock that names a renderer older than 4.32.0, b
             assert.ok(error instanceof RepositoryIntakeError);
             assert.equal(error.findings[0].code, 'LOCK_THEME_TEMPLATE_TOO_OLD');
             assert.match(error.message, /needs template 4\.32\.0 or newer/u);
-            assert.equal(error.findings[0].evidence.templateVersion, templateVersion);
+            assert.equal(
+              error.findings[0].evidence.templateVersion,
+              templateVersion,
+            );
             return true;
           },
           `${themePackage} ${templateVersion}`,
