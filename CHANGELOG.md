@@ -10,6 +10,8 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.33.1 (an exact pin; reader script fixes only, the template
+  contract, schemas 3.72.0 and every theme version are unchanged).
 - Serve theme-storybook 4.2.2 (pictures follow `--gala-media-filter`, a playing
   video is not tinted) with template 4.33.0 and schemas 3.72.0, so
   `appearance.mediaColor` takes effect on a Storybook site; theme contract 4.1.0

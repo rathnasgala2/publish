@@ -403,8 +403,8 @@
       "type": "library",
       "name": "template",
       "group": "@rathnasgala2",
-      "version": "4.33.0",
-      "bom-ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/template@4.33.0",
+      "version": "4.33.1",
+      "bom-ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/template@4.33.1",
       "licenses": [
         {
           "license": {
@@ -413,15 +413,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40rathnasgala2/template@4.33.0",
+      "purl": "pkg:npm/%40rathnasgala2/template@4.33.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@rathnasgala2/template/-/template-4.33.0.tgz",
+          "url": "https://registry.npmjs.org/@rathnasgala2/template/-/template-4.33.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "7eb92cc1c13cd184e78362ecabd4bb4cf24ed8a96e1740ffdc689ece8707a7889c5095b4f4f0d4d4578e4975fdbd031d1e72ab15c5cd8727036bc048deae0683"
+              "content": "f41f0e2c363ff132ba5f5cf9b09b272c5e1504184d8695785b1eb6c927c2254b1c87ff82cc8586e9b471de36cb69e2d688f783843b2de84e210df32042897053"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -16862,7 +16862,7 @@
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/publish-action@0.1.0",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/publish-kernel@0.1.1",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/schemas@3.72.0",
-        "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/template@4.33.0",
+        "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/template@4.33.1",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-amaze@4.2.2",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-default@4.2.1",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-editorial@4.2.2",
@@ -16948,7 +16948,7 @@
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/adapter-protocol@0.2.2",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/publish-kernel@0.1.1",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/schemas@3.72.0",
-        "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/template@4.33.0",
+        "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/template@4.33.1",
         "@rathnasgala2/publish-workspace@0.0.0|yaml@2.9.0"
       ]
     },
@@ -16967,7 +16967,7 @@
       ]
     },
     {
-      "ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/template@4.33.0",
+      "ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/template@4.33.1",
       "dependsOn": [
         "@rathnasgala2/publish-workspace@0.0.0|@11ty/eleventy-plugin-syntaxhighlight@5.0.2",
         "@rathnasgala2/publish-workspace@0.0.0|@11ty/eleventy@3.1.6",
