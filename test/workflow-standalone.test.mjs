@@ -194,11 +194,11 @@ test('the pin ledger agrees with the standalone files in both directions', () =>
     [
       {
         file: CALLER_PATH,
-        source: CALLER_SOURCE.replaceAll('ad0498a', 'bbbbbbb'),
+        source: CALLER_SOURCE.replaceAll('bd8f8dd', 'bbbbbbb'),
       },
     ],
     [],
   ).filter((line) => line.startsWith(CALLER_PATH));
   assert.equal(drifted.length, 1);
-  assert.match(drifted[0] ?? '', /the ledger records ad0498a/u);
+  assert.match(drifted[0] ?? '', /the ledger records bd8f8dd/u);
 });
