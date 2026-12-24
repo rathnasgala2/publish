@@ -194,11 +194,11 @@ test('the pin ledger agrees with the standalone files in both directions', () =>
     [
       {
         file: CALLER_PATH,
-        source: CALLER_SOURCE.replaceAll('3458349', 'bbbbbbb'),
+        source: CALLER_SOURCE.replaceAll('fceddb5', 'bbbbbbb'),
       },
     ],
     [],
   ).filter((line) => line.startsWith(CALLER_PATH));
   assert.equal(drifted.length, 1);
-  assert.match(drifted[0] ?? '', /the ledger records 3458349/u);
+  assert.match(drifted[0] ?? '', /the ledger records fceddb5/u);
 });
