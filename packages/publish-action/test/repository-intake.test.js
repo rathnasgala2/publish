@@ -2179,6 +2179,21 @@ test('appearance.attribution is copied into the build-input appearance; absent s
   assert.equal('attribution' in buildInput.appearance, false);
 });
 
+test('appearance.mediaColor is copied into the build-input appearance; absent stays absent', async () => {
+  for (const mediaColor of ['original', 'theme']) {
+    const { dir, cleanup } = await mutableFixtureCopy();
+    try {
+      await setAppearance(dir, { mediaColor });
+      const { buildInput } = await buildWithWarnings(dir);
+      assert.equal(buildInput.appearance.mediaColor, mediaColor);
+    } finally {
+      await cleanup();
+    }
+  }
+  const { buildInput } = await buildWithWarnings(FIXTURE_REPOSITORY);
+  assert.equal('mediaColor' in buildInput.appearance, false);
+});
+
 test('appearance.tokens reaches the build-input appearance: {} stays {}, a palette is copied, a malformed one is refused', async () => {
   const palette = {
     accent: { light: '#1d4ed8', dark: '#93c5fd' },

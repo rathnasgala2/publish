@@ -107,6 +107,11 @@
  * (`{showMadeWith}`) is copied into the build-input appearance; absent stays
  * absent.
  *
+ * **Appearance picture colour**: `appearance.json`'s optional `mediaColor`
+ * (`theme` or `original`, schemas 3.72.0) is copied into the build-input
+ * appearance; absent stays absent, and the renderer then keeps the theme's own
+ * treatment of pictures.
+ *
  * **Appearance tokens**: `appearance.json`'s `tokens` (`semanticTokens`, schemas
  * 3.10.0: optional `accent`, `canvas`, `text`, each `{light, dark}`) is copied
  * into the build-input appearance after schema validation; `{}` stays `{}`
@@ -1495,6 +1500,9 @@ export async function buildBuildInputFromRepository({
     ...(appearanceDoc.document.attribution === undefined
       ? {}
       : { attribution: { ...appearanceDoc.document.attribution } }),
+    ...(appearanceDoc.document.mediaColor === undefined
+      ? {}
+      : { mediaColor: appearanceDoc.document.mediaColor }),
     fontAssets: [],
     tokens: structuredClone(appearanceDoc.document.tokens ?? {}),
     source: {
