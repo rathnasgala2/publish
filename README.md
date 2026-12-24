@@ -41,8 +41,8 @@ npm ci
 npm run verify
 ```
 
-Schemas 3.69.0, template 4.32.0 and the generation-4 themes (four at 4.2.1,
-`theme-amaze` and `theme-editorial` at 4.2.2, `theme-storybook` at 4.2.0) are
+Schemas 3.72.0, template 4.33.0 and the generation-4 themes (four at 4.2.1,
+`theme-amaze` and `theme-editorial` at 4.2.2, `theme-storybook` at 4.2.2) are
 installed from the public npm registry at exact versions; the lockfile carries
 their integrity. `THEME_CATALOG` records each theme tarball's registry SHA-256.
 Storybook needs template 4.32.0 or newer (`THEME_TEMPLATE_FLOORS`): a lock that

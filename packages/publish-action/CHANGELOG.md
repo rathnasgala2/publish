@@ -86,6 +86,9 @@ and this project adheres to
 
 ### Changed
 
+- Serve `theme-storybook` 4.2.2 (the `THEME_CATALOG` row carries the published
+  tarball SHA-256; the Storybook renderer floor stays template 4.32.0), template
+  4.33.0 and schemas 3.72.0; intake copies `appearance.mediaColor`.
 - Serve template 4.32.0 and schemas 3.69.0 (exact pins) and the Storybook theme
   (`THEME_CATALOG` row `@rathnasgala2/theme-storybook` 4.2.0). A theme can carry
   a renderer floor (`THEME_TEMPLATE_FLOORS`, `requireTemplateForTheme`):

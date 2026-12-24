@@ -112,7 +112,7 @@ test('the Storybook row, which has no older release, takes a new tarball digest 
       await cp(path.join(ROOT, file), path.join(root, file));
     }
     const before = await readFile(path.join(root, THEME_CATALOG_PATH), 'utf8');
-    await run(['catalog', '--root', root, `${STORYBOOK_THEME}=4.2.0=${HEX}`]);
+    await run(['catalog', '--root', root, `${STORYBOOK_THEME}=4.2.2=${HEX}`]);
     const after = await readFile(path.join(root, THEME_CATALOG_PATH), 'utf8');
     assert.equal(after.split(HEX).length - 1, 1);
     assert.notEqual(after, before);

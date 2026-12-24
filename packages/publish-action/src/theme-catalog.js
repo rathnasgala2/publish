@@ -93,9 +93,9 @@ export const THEME_CATALOG = Object.freeze([
   }),
   Object.freeze({
     package: '@rathnasgala2/theme-storybook',
-    version: '4.2.0',
+    version: '4.2.2',
     integrity:
-      'sha256:9d85a5b371531ad6d79ba3e920ef14e4a680598a3f12760ab09da3f257e8945d',
+      'sha256:4fd25f667719e7735296a045d5696d1b1ea0f01d7e11bb79c488c5158c9f5d8d',
     registry: THEME_REGISTRY,
     contractVersion: '4.1.0',
     compatibleWith: '^4.0.0',

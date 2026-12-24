@@ -10,6 +10,10 @@ and this project adheres to
 
 ### Changed
 
+- Serve theme-storybook 4.2.2 (pictures follow `--gala-media-filter`, a playing
+  video is not tinted) with template 4.33.0 and schemas 3.72.0, so
+  `appearance.mediaColor` takes effect on a Storybook site; theme contract 4.1.0
+  is unchanged.
 - Serve template 4.32.0 and schemas 3.69.0 (exact pins) and add the Storybook
   theme to the theme catalog (`@rathnasgala2/theme-storybook` 4.2.0, contract
   4.1.0, an e-reader view: a library home and a book reading view). Schemas move

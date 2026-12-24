@@ -637,8 +637,8 @@
       "type": "library",
       "name": "theme-storybook",
       "group": "@rathnasgala2",
-      "version": "4.2.0",
-      "bom-ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-storybook@4.2.0",
+      "version": "4.2.2",
+      "bom-ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-storybook@4.2.2",
       "licenses": [
         {
           "license": {
@@ -647,15 +647,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40rathnasgala2/theme-storybook@4.2.0",
+      "purl": "pkg:npm/%40rathnasgala2/theme-storybook@4.2.2",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@rathnasgala2/theme-storybook/-/theme-storybook-4.2.0.tgz",
+          "url": "https://registry.npmjs.org/@rathnasgala2/theme-storybook/-/theme-storybook-4.2.2.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "110fef8edf40357ad7f180a4c68d740e78fc62e89c74fbd3b6c6fb04b6b9240b430b94f1fa39973ae99ca4f8a1271b79ea66854fff67ad9df2a2f2676ede584d"
+              "content": "9111b1e8ca4508b1af51891c87477f0e1d89eae0c752199d453ff73a39dfe9c701cb97adf85f870ec879472f704b2660e1c3778817c488a64ca625b8f3890d78"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -16868,7 +16868,7 @@
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-editorial@4.2.2",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-flashy@4.2.1",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-minimal@4.2.1",
-        "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-storybook@4.2.0",
+        "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-storybook@4.2.2",
         "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-zebra@4.2.1",
         "@rathnasgala2/publish-workspace@0.0.0|@types/node@24.13.4",
         "@rathnasgala2/publish-workspace@0.0.0|ajv@8.20.0",
@@ -16996,7 +16996,7 @@
       "ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-minimal@4.2.1"
     },
     {
-      "ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-storybook@4.2.0"
+      "ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-storybook@4.2.2"
     },
     {
       "ref": "@rathnasgala2/publish-workspace@0.0.0|@rathnasgala2/theme-zebra@4.2.1"
