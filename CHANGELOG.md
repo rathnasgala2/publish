@@ -10,6 +10,9 @@ and this project adheres to
 
 ### Changed
 
+- Serve template 4.34.0 (an exact pin; every published site also carries its
+  posts as JSON files under `api/v1/`; the template contract, schemas 3.72.0 and
+  every theme version are unchanged).
 - Serve template 4.33.4 (an exact pin; a reader script fix only, the template
   contract, schemas 3.72.0 and every theme version are unchanged).
 - Serve template 4.33.3 (an exact pin; a reader script fix only, the template
